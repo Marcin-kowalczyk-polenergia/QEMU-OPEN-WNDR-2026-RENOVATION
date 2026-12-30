@@ -17,9 +17,12 @@ PROGRAMS := $(addprefix $(S)/bin/,curl openssl tor tor-gencert tor-resolve)
 .PHONY: services
 services: $(PROGRAMS) $(CLIENTS)/.built
 
-# Install the headers in their original search order. The compiler and startup
-# files come from the same runtime and routing build as BusyBox and ip.
-$(S)/.prepared: build/.support $(wildcard services/src/*.tar.gz) services/sources.sh services/portable.sh \
+# Only the archives unpacked by sources.sh and clients.sh belong to this build.
+# Adding a standalone package must leave the historical objects in place.
+legacy_archives := curl-7.23.1 libevent-2.0.21-stable openssl-0.9.7f openssl-1.0.1c \
+                   polipo tor-0.2.4.21 zlib-1.2.3 zlib-1.2.8
+$(S)/.prepared: build/.support $(addprefix services/src/,$(addsuffix .tar.gz,$(legacy_archives))) \
+               services/sources.sh services/portable.sh \
                services/clients.sh services/runtime.sh services/configure.awk services/headers.tsv \
                services/system-headers $(wildcard services/*.h services/*.defs services/*.build)
 	rm -rf $(S)
