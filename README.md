@@ -127,17 +127,19 @@ The first run builds the local MIPS toolchain if needed. Start in a clean source
 
 The result is `build/proxy/privoxy`, a MIPS executable for the guest. This target leaves the kernel, ramdisk and settings alone. The [build rules](services/privoxy.mk) use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
 
-### Build OpenSSL separately
+### Build the service libraries
 
-Run `make -j4 openssl` from the repository root. This uses the GNU MIPS cross compiler from the package list above. You can build it directly from a fresh checkout without a desktop session, a running router or a previous build.
+Run `make -j4 service-libs` to build OpenSSL, zlib and libevent together. For a smaller build, name just the targets you need. For example, `make -j4 zlib libevent` leaves OpenSSL alone.
 
-The [build rules](services/openssl.mk) produce a standalone MIPS command at `build/openssl/openssl` and the static libraries `libssl.a` and `libcrypto.a` in `build/openssl/src/`. The guest image, curl and Tor still use their historical versions.
+All three use the GNU MIPS compiler and the sources in `services/src/`. They build offline from a fresh checkout. The guest image, historical services and management panel still use their original libraries.
 
-The [OpenSSL 3.5.10 source archive](services/src/openssl-3.5.10-build.tar.xz) contains the [upstream release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) with the `test/` directory omitted. The build runs offline. Use the complete upstream archive to run OpenSSL's own test suite.
+| Target and build rules | Headers | Output |
+| --- | --- | --- |
+| [`make openssl`](services/openssl.mk) | `build/openssl/src/include/` | `build/openssl/openssl` and `libssl.a` and `libcrypto.a` in `build/openssl/src/` |
+| [`make zlib`](services/zlib.mk) | `build/zlib/include/` | `build/zlib/lib/libz.a` |
+| [`make libevent`](services/libevent.mk) | `build/libevent/include/` | `libevent.a` and `libevent_pthreads.a` in `build/libevent/lib/` |
 
-### Build the compression library
-
-Run `make -j4 zlib` to build [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) from the included source. The [build rules](services/zlib.mk) put the headers under `build/zlib/include/` and the static archive in `build/zlib/lib/`. Both existing copies of zlib in the guest stay in place.
+The [OpenSSL 3.5.10 archive](services/src/openssl-3.5.10-build.tar.xz) omits the `test/` directory. Use the [full release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) for OpenSSL's own test suite. The [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) and [libevent 2.1.13](https://github.com/libevent/libevent/releases/tag/release-2.1.13-stable) archives are unmodified upstream releases. See the [zlib notice](LICENSES/zlib/LICENSE) and [libevent license](LICENSES/management/libevent-LICENSE.txt).
 
 ### Install a standalone copy
 
@@ -241,7 +243,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `kernel/` | Linux for Malta, board configuration and e1000 transmit accounting patch | `make kernel` |
 | `system/` | Historical toolchain, uClibc, BusyBox and routing tools | `make system` |
 | `services/` | Tor, Polipo, the original helpers and their libraries | `make services` |
-| `services/` | Standalone MIPS builds for the renovation | `make privoxy`, `make openssl` or `make zlib` |
+| `services/` | Standalone MIPS builds for the renovation | `make privoxy` or `make service-libs` |
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 
