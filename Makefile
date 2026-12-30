@@ -24,6 +24,9 @@ tools += autoconf autoheader
 endif
 ifneq ($(strip $(tools)),)
 missing := $(shell for t in $(tools); do command -v "$$t" >/dev/null || echo "$$t"; done)
+ifneq ($(filter autoconf autoheader,$(missing)),)
+$(error Missing build tools: $(missing). On Debian or Ubuntu run 'sudo apt install autoconf')
+endif
 ifneq ($(strip $(missing)),)
 $(error Missing build tools: $(missing). See Build from source in README.md)
 endif
@@ -58,7 +61,7 @@ help:
 	@echo 'make runtime   Build the guest C library and its compiler'
 	@echo 'make system    Build the C runtime, BusyBox and routing tools'
 	@echo 'make services  Build the historical applications and libraries'
-	@echo 'make privoxy   Build the optional MIPS proxy in build/proxy/ only'
+	@echo 'make privoxy   Build the MIPS proxy separately (requires GNU Autoconf)'
 	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 
