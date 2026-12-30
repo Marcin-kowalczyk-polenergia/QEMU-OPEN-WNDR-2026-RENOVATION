@@ -127,6 +127,14 @@ The first run builds the local MIPS toolchain if needed. Start in a clean source
 
 The result is `build/proxy/privoxy`, a MIPS executable for the guest. This target leaves the kernel, ramdisk and settings alone. The [build rules](services/privoxy.mk) use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
 
+### Build OpenSSL separately
+
+Run `make -j4 openssl` from the repository root. This uses the GNU MIPS cross compiler from the package list above. You can build it directly from a fresh checkout without a desktop session, a running router or a previous build.
+
+The [build rules](services/openssl.mk) produce a standalone MIPS command at `build/openssl/openssl` and the static libraries `libssl.a` and `libcrypto.a` in `build/openssl/src/`. The guest image, curl and Tor still use their historical versions.
+
+The [OpenSSL 3.5.10 source archive](services/src/openssl-3.5.10-build.tar.xz) contains the [upstream release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) with the `test/` directory omitted. The build runs offline. Use the complete upstream archive to run OpenSSL's own test suite.
+
 ### Install a standalone copy
 
 ```sh
@@ -229,6 +237,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `kernel/` | Linux for Malta, board configuration and e1000 transmit accounting patch | `make kernel` |
 | `system/` | Historical toolchain, uClibc, BusyBox and routing tools | `make system` |
 | `services/` | Tor, Polipo, the original helpers and their libraries | `make services` |
+| `services/` | Standalone MIPS builds for the renovation | `make privoxy` or `make openssl` |
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 

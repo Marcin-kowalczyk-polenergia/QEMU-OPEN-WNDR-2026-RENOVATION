@@ -12,6 +12,7 @@ include kernel/kernel.mk
 include system/system.mk
 include services/services.mk
 include services/privoxy.mk
+include services/openssl.mk
 include rootfs/image.mk
 
 # Check the host tools before starting the compiler build.
@@ -21,6 +22,9 @@ tools := cc gcc mipsel-linux-gnu-gcc mipsel-linux-gnu-ld bash perl awk m4 bison 
 endif
 ifneq ($(filter privoxy,$(MAKECMDGOALS)),)
 tools += autoconf autoheader
+endif
+ifneq ($(filter openssl,$(MAKECMDGOALS)),)
+tools += perl tar xz mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-strip
 endif
 ifneq ($(strip $(tools)),)
 missing := $(shell for t in $(tools); do command -v "$$t" >/dev/null || echo "$$t"; done)
@@ -62,6 +66,7 @@ help:
 	@echo 'make system    Build the C runtime, BusyBox and routing tools'
 	@echo 'make services  Build the historical applications and libraries'
 	@echo 'make privoxy   Build the MIPS proxy separately (requires GNU Autoconf)'
+	@echo 'make openssl   Build OpenSSL 3.5 and its MIPS libraries in build/openssl/'
 	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 
