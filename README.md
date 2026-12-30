@@ -1,18 +1,20 @@
-# Restoring my 2014 WNDR4500v2 Tor router in QEMU
+# WNDR4500v2 for QEMU — 2026 renovation
 
 In 2014 I was building custom firmware for my NETGEAR WNDR4500v2. I wanted to use Tor in one browser while everyone else on the LAN carried on as usual. The switch on the router's home page started Tor and Polipo together. I could point a browser at Polipo's HTTP proxy to send its traffic through Tor. Everything else kept using the normal Internet connection.
 
-Twelve years later, you can boot the wired router on QEMU's MIPS Malta board. Connect a laptop or a virtual machine, give it a DHCP reservation in the web panel and watch its traffic at the serial console. Power the router off and the reservation will still be there tomorrow.
+Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION) runs on QEMU's MIPS Malta board. The goal for 2026 is to update the services behind that switch and keep Tor opt-in, one application at a time.
+
+**Development build for private labs.** The MMXXVI banner identifies this edition. The guest still includes Tor 0.2.4.21 and Polipo. The dashboard reports whether the processes are running. It cannot confirm a working Tor circuit. Don't rely on this build for anonymity or flash it to physical hardware.
 
 [Run the router](#run-the-router) · [Build from source](#build-from-source) · [Connect LAN clients](#connect-lan-clients) · [Explore the source](#source-tree)
 
 <img src="docs/router-status.png" width="720" alt="The Advanced tab shows the LAN address, the WAN lease and both wireless radios switched off.">
 
-*Router Status in Firefox. The guest serves the panel at 192.168.1.1 and has a WAN lease of 172.20.8.15.*
+*Router Status in Chromium on an isolated test network. The guest serves the panel at 192.168.1.1 and has a WAN lease of 172.20.8.15.*
 
 ## What's original?
 
-This project brings back my March 2014 build based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in `services/helpers/`. I kept the comments, including this warning about mixing versions.
+My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in `services/helpers/`. I kept the comments, including this warning about mixing versions.
 
 > Sorry, but to go forward you must leave the past behind
 >
@@ -24,9 +26,7 @@ Where I couldn't confirm permission to redistribute a vendor component, I used a
 
 I kept the familiar Basic and Advanced tabs and rewrote much of the web interface, including the live status displays and settings forms. New management code handles DHCP, port forwarding, static routes and backups.
 
-The Tor switch is still on the home page, right where I put it in 2014. For [licensing reasons](LICENSES/LICENSING-CHANGES.md#panel), I replaced the original banner and several dashboard icons. I drew the MMXIV lettering on the new map, and three linked routers now stand in for the Tor logo.
-
-**For private labs only. Never flash these images to hardware.** The dashboard shows whether Tor 0.2.4.21 and Polipo are running locally. It cannot confirm a working Tor circuit. Don't rely on this historical software for anonymity.
+The Tor switch is still on the home page, right where I put it in 2014. For [licensing reasons](LICENSES/LICENSING-CHANGES.md#panel), I replaced the original banner and several dashboard icons. I drew the MMXIV lettering for the restoration and MMXXVI for this edition. Three linked routers stand in for the Tor logo.
 
 ## Run the router
 
@@ -36,8 +36,7 @@ On Debian or Ubuntu, install the runtime tools once.
 sudo apt install qemu-system-mips e2fsprogs util-linux iproute2
 ```
 
-- **Prebuilt runtime** — download `wndr-2014-runtime.tar.gz` from [v1.0.0](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/releases/tag/v1.0.0). Extract it into a fresh directory and enter `wndr-2014/`. The 32 MiB settings disk is included.
-- **Source checkout** — [build the images](#build-from-source) and stay in the repository root. Run `./create-disk.sh` once if you don't already have `local/state.ext4`.
+[Build the images](#build-from-source) in a separate checkout for this edition. Run `./create-disk.sh` once in its root to create a fresh 32 MiB settings disk. If you already built the restoration in this directory, use the [standalone copy](#install-a-standalone-copy) below to keep each router's settings separate.
 
 Start the router as a regular user. The launcher uses `sudo` to connect your Linux host to LAN1.
 
@@ -115,19 +114,18 @@ Once those packages are installed, the build runs offline. The system MIPS compi
 
 [Run the router](#run-the-router) from the checkout. The launcher finds `build/vmlinux` and `build/router.cpio` there.
 
-<details>
-<summary>Install or update a standalone copy</summary>
+### Install a standalone copy
 
 ```sh
-make install
-cd "$HOME/wndr-run"
+make install PREFIX="$HOME/wndr-2026-run"
+cd "$HOME/wndr-2026-run"
+./create-disk.sh       # first installation only
+./run.sh
 ```
 
-To choose a different location outside the checkout, use `make install PREFIX="$HOME/another-router"`. Each copy has its own `local/` directory. Create a disk there or copy one from a stopped router.
+Use a different `PREFIX` for each router. The default `make install` destination, `~/wndr-run`, may already contain the 2014 restoration.
 
 To update, shut down the installed router and repeat the install command from the checkout. The installed disk stays in place. `make clean` removes local build products and leaves settings disks and standalone copies alone.
-
-</details>
 
 ## Connect LAN clients
 
@@ -227,4 +225,4 @@ For a panel change, edit `rootfs/overlay/router/www/`. List any new files in `ro
 
 See the MIT notices for my [original helpers](LICENSES/helpers/MIT.txt) and [restoration work](LICENSES/MIT-project.txt). Third-party components retain their own [licenses and credits](LICENSES/). The [redistribution notes](LICENSES/LICENSING-CHANGES.md) explain the replacement artwork and omitted country tables. [Relinking instructions](LICENSES/toolchain/STATIC.md#changing-a-library) cover the statically linked programs.
 
-If you downloaded the runtime, follow the source links in the [online copy of the v1.0.0 notes](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/blob/v1.0.0/LICENSES/LICENSING-CHANGES.md). The [release](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/releases/tag/v1.0.0) includes the Debian glibc sources and cross-build changes in `wndr-2014-glibc-source.tar.gz`.
+The [2014 release](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/releases/tag/v1.0.0) hosts the historical runtime and its matching Debian glibc sources. A build from this tree uses the MIPS development packages on your build machine.
