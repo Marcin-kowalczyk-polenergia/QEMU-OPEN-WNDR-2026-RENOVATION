@@ -13,6 +13,7 @@ include system/system.mk
 include services/services.mk
 include services/privoxy.mk
 include services/openssl.mk
+include services/zlib.mk
 include rootfs/image.mk
 
 # Check the host tools before starting the compiler build.
@@ -25,6 +26,9 @@ tools += autoconf autoheader
 endif
 ifneq ($(filter openssl,$(MAKECMDGOALS)),)
 tools += perl tar xz mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-strip
+endif
+ifneq ($(filter zlib,$(MAKECMDGOALS)),)
+tools += tar gzip mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-nm
 endif
 ifneq ($(strip $(tools)),)
 missing := $(shell for t in $(tools); do command -v "$$t" >/dev/null || echo "$$t"; done)
@@ -67,6 +71,7 @@ help:
 	@echo 'make services  Build the historical applications and libraries'
 	@echo 'make privoxy   Build the MIPS proxy separately (requires GNU Autoconf)'
 	@echo 'make openssl   Build OpenSSL 3.5 and its MIPS libraries in build/openssl/'
+	@echo 'make zlib      Build the static MIPS compression library in build/zlib/'
 	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 

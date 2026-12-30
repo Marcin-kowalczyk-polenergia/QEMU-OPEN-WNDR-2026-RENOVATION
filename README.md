@@ -135,6 +135,10 @@ The [build rules](services/openssl.mk) produce a standalone MIPS command at `bui
 
 The [OpenSSL 3.5.10 source archive](services/src/openssl-3.5.10-build.tar.xz) contains the [upstream release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) with the `test/` directory omitted. The build runs offline. Use the complete upstream archive to run OpenSSL's own test suite.
 
+### Build the compression library
+
+Run `make -j4 zlib` to build [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) from the included source. The [build rules](services/zlib.mk) put the headers under `build/zlib/include/` and the static archive in `build/zlib/lib/`. Both existing copies of zlib in the guest stay in place.
+
 ### Install a standalone copy
 
 ```sh
@@ -237,7 +241,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `kernel/` | Linux for Malta, board configuration and e1000 transmit accounting patch | `make kernel` |
 | `system/` | Historical toolchain, uClibc, BusyBox and routing tools | `make system` |
 | `services/` | Tor, Polipo, the original helpers and their libraries | `make services` |
-| `services/` | Standalone MIPS builds for the renovation | `make privoxy` or `make openssl` |
+| `services/` | Standalone MIPS builds for the renovation | `make privoxy`, `make openssl` or `make zlib` |
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 
