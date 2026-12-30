@@ -2,7 +2,7 @@
 
 ## Panel
 
-The title is **Wired Router 2014**. Three linked routers replace the Tor logo. The Internet, Wireless and Attached Devices tiles use [replacement artwork](panel/artwork.txt). The panel retains the name Tor to identify the service it controls.
+The title is **Wired Router 2026**. Marcin Kowalczyk hand-lettered the MMXXVI map for this edition. The [2014 artwork note](panel/artwork.txt) describes the earlier MMXIV map and the Internet and Attached Devices icons retained here. The wireless tile uses a separate drawing. Three linked routers replace the Tor logo. The panel retains the name Tor to identify the service it controls.
 
 ## Country lookups
 
