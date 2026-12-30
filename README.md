@@ -141,6 +141,12 @@ All three use the GNU MIPS compiler and the sources in `services/src/`. They bui
 
 The [OpenSSL 3.5.10 archive](services/src/openssl-3.5.10-build.tar.xz) omits the `test/` directory. Use the [full release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) for OpenSSL's own test suite. The [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) and [libevent 2.1.13](https://github.com/libevent/libevent/releases/tag/release-2.1.13-stable) archives are unmodified upstream releases. See the [zlib notice](LICENSES/zlib/LICENSE) and [libevent license](LICENSES/management/libevent-LICENSE.txt).
 
+### Build curl
+
+Run `make -j4 curl` for the [curl 8.24.0](https://curl.se/download/) command at `build/curl/curl`. This [HTTP and HTTPS build](services/curl.mk) keeps cookies disabled and adds explicit proxy support. It links the bundled OpenSSL and zlib statically. The [Linux configuration patch](services/curl-linux.patch) supplies the result of a test that can only run on the target.
+
+The new command is separate from the ramdisk. It looks for a certificate bundle at `/etc/ssl/certs/ca-certificates.crt`. On a test image without that file, pass a trusted CA file with `--cacert`. See the [curl license](LICENSES/curl/COPYING-8.24.0).
+
 ### Install a standalone copy
 
 ```sh
@@ -243,7 +249,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `kernel/` | Linux for Malta, board configuration and e1000 transmit accounting patch | `make kernel` |
 | `system/` | Historical toolchain, uClibc, BusyBox and routing tools | `make system` |
 | `services/` | Tor, Polipo, the original helpers and their libraries | `make services` |
-| `services/` | Standalone MIPS builds for the renovation | `make privoxy` or `make service-libs` |
+| `services/` | Standalone MIPS builds for the renovation | `make privoxy`, `make service-libs` or `make curl` |
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 

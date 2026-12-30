@@ -1,0 +1,10 @@
+--- a/configure
++++ b/configure
+@@ -25878,3 +25878,7 @@
++# The Linux MIPS process has writable argument strings. The build host cannot run this test.
++if test "$curl_cv_writable_argv" = "cross" && test "$host_os" = "linux-gnu"; then
++  curl_cv_writable_argv=yes
++fi
+ if test "$curl_cv_writable_argv" = "cross" && test "$curl_cv_apple" = "yes"; then
+   curl_cv_writable_argv=yes
+ fi

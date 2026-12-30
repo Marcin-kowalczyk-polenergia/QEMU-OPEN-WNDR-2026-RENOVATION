@@ -15,6 +15,7 @@ include services/privoxy.mk
 include services/openssl.mk
 include services/zlib.mk
 include services/libevent.mk
+include services/curl.mk
 include rootfs/image.mk
 
 # Check the host tools before starting the compiler build.
@@ -25,11 +26,14 @@ endif
 ifneq ($(filter privoxy,$(MAKECMDGOALS)),)
 tools += autoconf autoheader
 endif
-ifneq ($(filter openssl service-libs,$(MAKECMDGOALS)),)
+ifneq ($(filter openssl service-libs curl,$(MAKECMDGOALS)),)
 tools += perl tar xz mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-strip
 endif
-ifneq ($(filter zlib libevent service-libs,$(MAKECMDGOALS)),)
+ifneq ($(filter zlib libevent service-libs curl,$(MAKECMDGOALS)),)
 tools += tar gzip mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-nm
+endif
+ifneq ($(filter curl,$(MAKECMDGOALS)),)
+tools += patch
 endif
 ifneq ($(strip $(tools)),)
 missing := $(shell for t in $(tools); do command -v "$$t" >/dev/null || echo "$$t"; done)
@@ -78,6 +82,7 @@ help:
 	@echo 'make zlib      Build the static MIPS compression library in build/zlib/'
 	@echo 'make libevent  Build libevent and its thread support in build/libevent/'
 	@echo 'make service-libs  Build OpenSSL, zlib and libevent together'
+	@echo 'make curl      Build the MIPS HTTP and HTTPS client in build/curl/'
 	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 
