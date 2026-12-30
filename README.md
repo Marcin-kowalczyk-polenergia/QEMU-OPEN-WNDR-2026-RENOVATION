@@ -147,6 +147,12 @@ Run `make -j4 curl` for the [curl 8.24.0](https://curl.se/download/) command at 
 
 The new command is separate from the ramdisk. It looks for a certificate bundle at `/etc/ssl/certs/ca-certificates.crt`. On a test image without that file, pass a trusted CA file with `--cacert`. See the [curl license](LICENSES/curl/COPYING-8.24.0).
 
+### Build Tor
+
+Run `make -j4 tor` for [Tor 0.4.9.18](https://dist.torproject.org/tor-0.4.9.18.tar.gz), `tor-resolve` and `tor-gencert` in `build/tor/`. You can build both clients with `make -j4 curl tor`. Make builds the libraries they need and reuses them on later runs. Neither target installs anything on the router or starts a service.
+
+The [Tor build](services/tor.mk) uses the bundled libraries and the cross compiler's atomic runtime. It skips upstream tests, so configure reports that Python tests are unavailable. You do not need Python to build these programs. The [MIPS patch](services/tor-mips.patch) handles both 32-bit and 64-bit time values in a log message and initializes the request length in the resolver. See the [Tor notices](LICENSES/tor/Tor-0.4.9.18.txt).
+
 ### Install a standalone copy
 
 ```sh
@@ -249,7 +255,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `kernel/` | Linux for Malta, board configuration and e1000 transmit accounting patch | `make kernel` |
 | `system/` | Historical toolchain, uClibc, BusyBox and routing tools | `make system` |
 | `services/` | Tor, Polipo, the original helpers and their libraries | `make services` |
-| `services/` | Standalone MIPS builds for the renovation | `make privoxy`, `make service-libs` or `make curl` |
+| `services/` | Standalone MIPS builds for the renovation | `make privoxy`, `make service-libs` or `make curl tor` |
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 

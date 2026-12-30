@@ -16,6 +16,7 @@ include services/openssl.mk
 include services/zlib.mk
 include services/libevent.mk
 include services/curl.mk
+include services/tor.mk
 include rootfs/image.mk
 
 # Check the host tools before starting the compiler build.
@@ -26,13 +27,13 @@ endif
 ifneq ($(filter privoxy,$(MAKECMDGOALS)),)
 tools += autoconf autoheader
 endif
-ifneq ($(filter openssl service-libs curl,$(MAKECMDGOALS)),)
+ifneq ($(filter openssl service-libs curl tor,$(MAKECMDGOALS)),)
 tools += perl tar xz mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-strip
 endif
-ifneq ($(filter zlib libevent service-libs curl,$(MAKECMDGOALS)),)
+ifneq ($(filter zlib libevent service-libs curl tor,$(MAKECMDGOALS)),)
 tools += tar gzip mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-nm
 endif
-ifneq ($(filter curl,$(MAKECMDGOALS)),)
+ifneq ($(filter curl tor,$(MAKECMDGOALS)),)
 tools += patch
 endif
 ifneq ($(strip $(tools)),)
@@ -83,6 +84,7 @@ help:
 	@echo 'make libevent  Build libevent and its thread support in build/libevent/'
 	@echo 'make service-libs  Build OpenSSL, zlib and libevent together'
 	@echo 'make curl      Build the MIPS HTTP and HTTPS client in build/curl/'
+	@echo 'make tor       Build Tor and its two utilities in build/tor/'
 	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 

@@ -1,0 +1,30 @@
+--- a/src/core/or/scheduler.c
++++ b/src/core/or/scheduler.c
+@@ -588,7 +588,8 @@
+   tor_assert(next_run);
+   if (BUG(mainloop_event_schedule(run_sched_ev, next_run) < 0)) {
+     log_warn(LD_SCHED, "Adding to libevent failed. Next run time was set to: "
+-                       "%ld.%06ld", next_run->tv_sec, (long)next_run->tv_usec);
++                       "%lld.%06ld", (long long)next_run->tv_sec,
++                       (long)next_run->tv_usec);
+     return;
+   }
+ }
+--- a/src/tools/tor-resolve.c
++++ b/src/tools/tor-resolve.c
+@@ -70,2 +70,3 @@
+   uint8_t *output = NULL;
++  ssize_t encoded_len = -1;
+   socks4_client_request_t *rq = socks4_client_request_new();
+@@ -85,2 +86,2 @@
+-  ssize_t encoded_len = socks4_client_request_encoded_len(rq);
++  encoded_len = socks4_client_request_encoded_len(rq);
+   if (encoded_len <= 0) {
+@@ -128,2 +129,3 @@
+   uint8_t *outbuf = NULL;
++  ssize_t encoded_len = -1;
+   int is_ip_address;
+@@ -201,2 +203,2 @@
+-  ssize_t encoded_len = socks5_client_request_encoded_len(rq);
++  encoded_len = socks5_client_request_encoded_len(rq);
+   if (encoded_len < 0) {

@@ -7,6 +7,7 @@ The title is **Wired Router 2026**. Marcin Kowalczyk hand-lettered the MMXXVI ma
 ## Country lookups
 
 This build leaves out the 2014 IPv4 and IPv6 country tables pending clarification of redistribution terms. The original startup helper still requests `/share/geoip` and `/share/geoip6` and may report missing files. Local country lookups are unavailable.
+The bundled Tor 0.4.9.18 source release includes separate [IPFire](https://location.ipfire.org/) country tables dated 2 December 2026. Their headers credit the IPFire Project and specify [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The standalone build leaves those data files in the source directory.
 
 ## Factory settings
 
@@ -23,4 +24,4 @@ The wired profile replaces a vendor library and its table of 900 entries. It sup
 
 The build uses the GNU binutils 2.17 and GCC 4.2.3 core source releases in `system/toolchain/`. Their license files are in the archives. The local binutils patch restores 4 KiB segment alignment for this guest.
 
-The Linux, uClibc and service archives are selections made on 29 December 2026 for this configuration. The e1000 patch is applied during the build. The uClibc archive omits the replaced sources. The GNU RPC inputs are under `system/uclibc/gnu/`. The service archives omit the Tor country tables and UBSEC files. Keep the original file headers, the accompanying notices and the local patches together.
+The original Linux, uClibc and historical service archives are selections made on 29 December 2026 for this configuration. The e1000 patch is applied during the build. The uClibc archive omits the replaced sources. The GNU RPC inputs are under `system/uclibc/gnu/`. The service archives omit the Tor country tables and UBSEC files. Keep the original file headers, the accompanying notices and the local patches together.
