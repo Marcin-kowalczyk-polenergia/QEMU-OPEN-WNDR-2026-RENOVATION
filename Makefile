@@ -11,11 +11,18 @@ include router/router.mk
 include kernel/kernel.mk
 include system/system.mk
 include services/services.mk
+include services/privoxy.mk
 include rootfs/image.mk
 
-# Only a full build needs all of these host programs.
+# Check the host tools before starting the compiler build.
+tools :=
 ifneq ($(filter all,$(or $(MAKECMDGOALS),all)),)
 tools := cc gcc mipsel-linux-gnu-gcc mipsel-linux-gnu-ld bash perl awk m4 bison flex bc patch tar gzip xz bzip2
+endif
+ifneq ($(filter privoxy,$(MAKECMDGOALS)),)
+tools += autoconf autoheader
+endif
+ifneq ($(strip $(tools)),)
 missing := $(shell for t in $(tools); do command -v "$$t" >/dev/null || echo "$$t"; done)
 ifneq ($(strip $(missing)),)
 $(error Missing build tools: $(missing). See Build from source in README.md)
@@ -51,6 +58,7 @@ help:
 	@echo 'make runtime   Build the guest C library and its compiler'
 	@echo 'make system    Build the C runtime, BusyBox and routing tools'
 	@echo 'make services  Build the historical applications and libraries'
+	@echo 'make privoxy   Build the optional MIPS proxy in build/proxy/ only'
 	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 

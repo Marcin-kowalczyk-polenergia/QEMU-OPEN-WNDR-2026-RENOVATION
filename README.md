@@ -114,6 +114,12 @@ Once those packages are installed, the build runs offline. The system MIPS compi
 
 [Run the router](#run-the-router) from the checkout. The launcher finds `build/vmlinux` and `build/router.cpio` there.
 
+### Build Privoxy separately
+
+The guest still uses Polipo. To try the replacement build, install GNU Autoconf (`sudo apt install autoconf` on Debian or Ubuntu) and run `make -j4 privoxy`. The first run builds the local MIPS toolchain if needed. Start in a clean source checkout, since a copied compiler can still refer to the directory where it was built.
+
+The result is `build/proxy/privoxy`, a MIPS executable for the guest. This target leaves the kernel, ramdisk and settings alone. The [build rules](services/privoxy.mk) use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
+
 ### Install a standalone copy
 
 ```sh

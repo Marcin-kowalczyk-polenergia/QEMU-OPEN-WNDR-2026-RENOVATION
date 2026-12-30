@@ -1,0 +1,32 @@
+Privoxy 4.2.0 on MIPS uClibc
+
+Pass the remaining buffer size to parse_chunk_size. The length output is
+assigned only once a complete body is available. Initialize the last read
+count used for logging, and keep the X/Open definition from features.h.
+
+--- a/jcc.c
++++ b/jcc.c
+@@ -1523,5 +1523,5 @@
+          return CHUNK_STATUS_MISSING_DATA;
+       }
+-      if (JB_ERR_OK != parse_chunk_size(p, *length, &chunksize))
++      if (JB_ERR_OK != parse_chunk_size(p, (size_t)(iob->eod - p), &chunksize))
+       {
+          return CHUNK_STATUS_PARSE_ERROR;
+@@ -2088,5 +2088,5 @@
+ {
+    size_t to_read = csp->expected_client_content_length;
+-   int len;
++   int len = 0;
+
+    assert(to_read != 0);
+--- a/parsers.c
++++ b/parsers.c
+@@ -49,5 +49,7 @@
+  * Convince GNU's libc to provide a strptime prototype.
+  */
++#ifndef __USE_XOPEN
+ #define __USE_XOPEN
++#endif
+ #endif /*__GLIBC__ */
+ #include <time.h>
