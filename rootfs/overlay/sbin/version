@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Identification of the restored firmware, never the build time of this image.
+echo
+echo 'Release version : Netgear Wireless Router WNDR4500v2'
+echo '                  U12H224T00/V1.0.0.42/1.0.25'
+echo
+echo '           Time : Jan  8 2014 09:46:30'
+echo
+echo '    CFE version : N/A'
+echo

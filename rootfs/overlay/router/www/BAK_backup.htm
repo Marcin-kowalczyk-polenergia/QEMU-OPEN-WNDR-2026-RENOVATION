@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en"><head><meta charset="utf-8"><title>Backup Settings</title>
+<link rel="stylesheet" href="css/worktree.css">
+<style>
+#full-page-container {font:13px/1.45 Arial,Helvetica,sans-serif;color:#222}
+h2 {font-size:13px;margin:12px 0 3px;color:#294e5b}
+p {margin:4px 0 9px}
+section+section {margin-top:15px;padding-top:1px;border-top:1px solid #a0b2b7}
+.commands {text-align:center;margin:10px 0 4px}
+button {min-width:94px;margin:0 3px}
+#choose {display:flex;align-items:center;gap:4px;margin:10px 0}
+#filename {flex:1;min-width:0}
+.hint {color:#465c63;font-size:12px}
+#msg {text-align:center;font-weight:bold;color:#245661;margin:11px 0 0}
+#msg:empty,#last:empty {display:none}
+#msg.error, .attention {color:#902626}
+table {border-collapse:collapse;width:100%;margin:7px 0}
+th,td {border:1px solid #aeb8bb;text-align:left;padding:4px 8px;overflow-wrap:anywhere}
+th {background:#d9e2e5;background:linear-gradient(#fbfcfc,#ccdadd);color:#31525b;width:33%}
+td {background:#fff}
+summary {cursor:pointer;color:#245661;font-weight:bold}
+#rules {margin:4px 0 7px;overflow-wrap:anywhere;padding-left:22px}
+#last {margin-top:9px;color:#294e5b;font-weight:bold}
+</style></head>
+<body class="page-body"><div id="full-page-container">
+<h1 class="subhead2">Backup Settings</h1>
+<p id="last" role="status"></p>
+<div id="main">
+<section><h2>Save a Copy of Current Settings</h2>
+<p>Save Internet and LAN settings, address reservations, static routes, port forwarding and log filters to your computer.</p>
+<div class="commands"><button type="button" id="backup">Back Up</button></div>
+</section>
+<section><h2>Restore Saved Settings</h2>
+<p>Choose a backup from the wired WNDR4500v2 emulator. You can review it before the router restarts.</p>
+<div id="choose"><input type="text" id="filename" readonly aria-label="Selected backup" placeholder="No file selected">
+<input type="file" id="file" accept=".cfg" hidden><button type="button" id="browse">Browse…</button></div>
+<div class="commands"><button type="button" id="review" disabled>Review Settings</button></div>
+</section>
+<section><p class="hint" style="margin-top:11px">Keep this file private. It contains network addresses and device names. The administrator password stays on this router. Hardware configuration files are incompatible.</p></section>
+</div>
+<div id="preview" hidden>
+<h2>Review Saved Settings</h2>
+<table><tbody>
+<tr><th>Router Name</th><td id="name"></td></tr>
+<tr><th>LAN Address</th><td id="lan"></td></tr>
+<tr><th>DHCP Server</th><td id="dhcp"></td></tr>
+<tr><th>Internet</th><td id="wan"></td></tr>
+<tr><th>Saved Entries</th><td id="counts"></td></tr>
+</tbody></table>
+<details id="more"><summary>View saved network settings</summary><ul id="rules"></ul></details>
+<p class="attention" id="warning"></p>
+<p>The administrator password will stay the same. Restore only a file you trust.</p>
+<div class="commands"><button type="button" id="cancel">Cancel</button><button type="button" class="button-apply" id="restore">Restore and Restart</button></div>
+</div>
+<div id="restart" hidden>
+<h2>Restarting Router</h2>
+<p id="reconnect"></p>
+<p>After signing in, check Backup Settings for the result. If the previous settings were recovered, use the previous LAN address.</p>
+</div>
+<p id="msg" role="status" aria-live="polite"></p>
+</div><script src="backup.js"></script></body></html>

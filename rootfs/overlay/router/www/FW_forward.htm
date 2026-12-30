@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en"><head><meta charset="utf-8"><title>Port Forwarding</title>
+<link rel="stylesheet" href="css/worktree.css">
+<style>
+#services {width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0}
+#services th,#services td {border:1px solid #aeb8bb;text-align:center;padding:5px 2px;font-size:12px;overflow-wrap:break-word}
+#services th {color:#31525b;background:#d9e2e5;background:linear-gradient(#fbfcfc,#ccdadd)}
+#services td {background:#fff} #services tr:nth-child(even) td{background:#e5ebec}
+#services tr.chosen td {background:#c9e6ed}
+#services tr[data-index]{cursor:pointer}
+#services th:first-child {width:29px} #services th.proto {width:69px} #services th.state {width:78px}
+#services .title {text-align:left;padding-left:7px}
+#editbox label.field {display:inline-block;width:175px;font-weight:bold}
+#editbox p {margin:9px 0} #editbox input[type=text] {width:185px}
+#editbox .ip input {width:35px;min-width:0;text-align:center;margin:0 2px}
+.commands {text-align:center;margin:14px 0 8px} .commands button {margin:2px;min-width:80px}
+.hint {color:#44585c;font-size:12px} #msg {min-height:18px;text-align:center;font-weight:bold;color:#245661}
+#msg.error {color:#962128}
+#editbox input.port {width:64px;text-align:center}
+#editbox select {min-width:185px}
+#services th.title {width:19%}
+#services th.server {width:18%}
+#editbox .indent {padding-left:175px}
+</style></head>
+<body class="page-body"><div id="full-page-container">
+<h1 class="subhead2" id="heading">Port Forwarding</h1>
+<div id="list">
+<p class="hint" id="network"></p>
+<table id="services"><thead><tr><th>#</th><th class="title">Service Name</th><th class="proto">Type</th><th>External<br>Ports</th><th>Internal<br>Ports</th><th class="server">Server IP<br>Address</th><th class="state">Status</th></tr></thead>
+<tbody id="entries"></tbody></table>
+<div class="commands"><button id="add" disabled>Add Custom Service</button><button id="edit" disabled>Edit Service</button><button id="del" disabled>Delete Service</button><button id="refresh">Refresh</button></div>
+<p class="hint">Installed services accept new connections at the Internet port. A router upstream may also need a forwarding rule.</p>
+<p class="hint">Use a fixed or reserved IP address for the server. Existing connections can continue after a change.</p>
+</div>
+<form id="editbox" hidden>
+<p><label class="field" for="preset">Service</label><select id="preset"><option value="">Custom</option><option>HTTP</option><option>HTTPS</option><option>FTP</option><option>SMTP</option><option>DNS</option><option>POP3</option><option>IMAP</option><option>SSH</option></select></p>
+<p><label class="field" for="rname">Service Name</label><input id="rname" type="text" maxlength="30" required></p>
+<p><label class="field" for="protocol">Service Type</label><select id="protocol"><option value="both">TCP/UDP</option><option value="tcp">TCP</option><option value="udp">UDP</option></select></p>
+<p><label class="field" for="ext0">External Starting Port</label><input class="port" id="ext0" type="text" maxlength="5" required></p>
+<p><label class="field" for="ext1">External Ending Port</label><input class="port" id="ext1" type="text" maxlength="5"> (blank for one port)</p>
+<p class="indent"><label><input type="checkbox" id="same" checked> Use the same port range for internal ports</label></p>
+<p><label class="field" for="int0">Internal Starting Port</label><input class="port" id="int0" type="text" maxlength="5" required></p>
+<p><label class="field" for="int1">Internal Ending Port</label><input class="port" id="int1" type="text" maxlength="5"></p>
+<p><label class="field" for="address0">Internal IP Address</label><span class="ip" id="address"></span></p>
+<p><label class="field" for="active">Active</label><input id="active" type="checkbox"></p>
+<p class="hint">Enter ports from 1 to 65535. Both ranges must have the same size. UDP ports 67 and 68 on the Internet side are reserved for DHCP.</p>
+<div class="wndr-rule"></div>
+<div class="commands"><button type="submit" class="button-apply" id="apply">Apply</button><button type="button" id="cancel">Cancel</button></div>
+</form>
+<p id="msg" role="status" aria-live="polite"></p>
+</div><script src="forward.js"></script></body></html>

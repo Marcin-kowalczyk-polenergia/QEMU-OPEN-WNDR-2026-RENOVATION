@@ -1,0 +1,17 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+Use the original 4 KiB segment alignment for the Malta guest.
+
+--- a/bfd/elf32-mips.c
++++ b/bfd/elf32-mips.c
+@@ -1615,9 +1615,8 @@
+ #define TARGET_BIG_SYM                  bfd_elf32_tradbigmips_vec
+ #define TARGET_BIG_NAME                 "elf32-tradbigmips"
+ 
+-/* The SVR4 MIPS ABI says that this should be 0x10000, and Linux uses
+-   page sizes of up to that limit, so we need to respect it.  */
+-#define ELF_MAXPAGESIZE			0x10000
++/* WNDR restoration, 2026-12-29. The target uses 4 KiB pages. */
++#define ELF_MAXPAGESIZE			0x1000
+ #define elf32_bed			elf32_tradbed
+ 
+ /* Include the target file again for this target.  */

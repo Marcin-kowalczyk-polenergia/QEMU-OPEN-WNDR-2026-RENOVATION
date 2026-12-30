@@ -1,0 +1,10 @@
+--- a/libm/Makefile.in
++++ b/libm/Makefile.in
+@@ -1 +1,2 @@
++# WNDR wired restoration, 28 December 2026. Use local floating-point predicates.
+ # Makefile for uClibc
+@@ -74,3 +75,3 @@
+ 	w_log.c w_log10.c w_pow.c w_remainder.c w_scalb.c w_sinh.c \
+-	w_sqrt.c fpmacros.c nan.c carg.c s_llrint.c
++	w_sqrt.c classify.c nan.c carg.c s_llrint.c
+ FL_MOBJ := \

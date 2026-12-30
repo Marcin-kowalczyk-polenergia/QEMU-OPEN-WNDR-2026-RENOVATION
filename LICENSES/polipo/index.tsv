@@ -1,0 +1,9 @@
+notice	paths
+notice-01.txt	atom.c, atom.h, chunk.c, chunk.h, client.c, client.h, config.c, config.h, dns.c, dns.h, event.c, event.h, forbidden.h, fts_compat.c, fts_compat.h, http.c, http.h, http_parse.c, http_parse.h, io.c, io.h, local.c, log.c, log.h, main.c, object.c, object.h, parse_time.c, parse_time.h, polipo.h, server.c, server.h, socks.c, socks.h, util.h
+notice-02.txt	auth.c, auth.h, tunnel.c, tunnel.h
+notice-03.txt	dirent_compat.c, dirent_compat.h
+notice-04.txt	diskcache.c, diskcache.h, forbidden.c
+notice-05.txt	local.h
+notice-06.txt	md5.c, md5.h
+notice-07.txt	mingw.c, mingw.h
+notice-08.txt	util.c

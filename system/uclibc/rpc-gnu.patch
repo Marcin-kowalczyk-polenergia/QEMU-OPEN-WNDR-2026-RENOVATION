@@ -1,0 +1,735 @@
+--- a/include/rpc/auth.h
++++ b/include/rpc/auth.h
+@@ -35,8 +35,19 @@
+  * "sessions".
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #ifndef _RPC_AUTH_H
+ 
+ #define _RPC_AUTH_H	1
++#ifdef _LIBC
++# ifndef __FORCE_GLIBC
++#  define __FORCE_GLIBC
++# endif
++# ifndef _
++#  define _(s) s
++# endif
++#endif
++#include <features.h>
++
+ #include <features.h>
+ #include <rpc/xdr.h>
+--- a/include/rpc/netdb.h
++++ b/include/rpc/netdb.h
+@@ -29,4 +29,5 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ /* Cleaned up for GNU C library roland@gnu.ai.mit.edu:
+@@ -57,5 +58,5 @@
+ extern struct rpcent *getrpcent (void) __THROW;
+ 
+-#ifdef __USE_MISC
++#if defined __USE_MISC && defined __UCLIBC_HAS_REENTRANT_RPC__
+ extern int getrpcbyname_r (__const char *__name, struct rpcent *__result_buf,
+ 			   char *__buffer, size_t __buflen,
+--- a/include/rpc/rpc.h
++++ b/include/rpc/rpc.h
+@@ -32,7 +32,18 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #ifndef _RPC_RPC_H
+ #define _RPC_RPC_H 1
++#ifdef _LIBC
++# ifndef __FORCE_GLIBC
++#  define __FORCE_GLIBC
++# endif
++# ifndef _
++#  define _(s) s
++# endif
++#endif
++#include <features.h>
++
+ 
+ #include <rpc/types.h>		/* some typedefs */
+--- a/include/rpc/svc.h
++++ b/include/rpc/svc.h
+@@ -31,4 +31,5 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #ifndef _RPC_SVC_H
+@@ -305,6 +306,4 @@
+  * FD based rpc.
+  */
+-extern SVCXPRT *svcfd_create (int __sock, u_int __sendsize, u_int __recvsize)
+-     __THROW;
+ 
+ /*
+--- a/include/rpc/types.h
++++ b/include/rpc/types.h
+@@ -28,4 +28,5 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ /* fixincludes should not add extern "C" to this file */
+ /*
+@@ -34,4 +35,14 @@
+ #ifndef _RPC_TYPES_H
+ #define _RPC_TYPES_H 1
++#ifdef _LIBC
++# ifndef __FORCE_GLIBC
++#  define __FORCE_GLIBC
++# endif
++# ifndef _
++#  define _(s) s
++# endif
++#endif
++#include <features.h>
++
+ 
+ typedef int bool_t;
+--- a/include/rpc/xdr.h
++++ b/include/rpc/xdr.h
+@@ -31,7 +31,18 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #ifndef _RPC_XDR_H
+ #define _RPC_XDR_H 1
++#ifdef _LIBC
++# ifndef __FORCE_GLIBC
++#  define __FORCE_GLIBC
++# endif
++# ifndef _
++#  define _(s) s
++# endif
++#endif
++#include <features.h>
++
+ 
+ #include <features.h>
+@@ -302,6 +313,4 @@
+ extern bool_t xdr_int64_t (XDR *__xdrs, int64_t *__ip) __THROW;
+ extern bool_t xdr_uint64_t (XDR *__xdrs, uint64_t *__up) __THROW;
+-extern bool_t xdr_quad_t (XDR *__xdrs, quad_t *__ip) __THROW;
+-extern bool_t xdr_u_quad_t (XDR *__xdrs, u_quad_t *__up) __THROW;
+ extern bool_t xdr_bool (XDR *__xdrs, bool_t *__bp) __THROW;
+ extern bool_t xdr_enum (XDR *__xdrs, enum_t *__ep) __THROW;
+--- a/libc/inet/rpc/authunix_prot.c
++++ b/libc/inet/rpc/authunix_prot.c
+@@ -29,4 +29,5 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ /*
+  * authunix_prot.c
+@@ -38,4 +39,10 @@
+ #include <rpc/auth.h>
+ #include <rpc/auth_unix.h>
++libc_hidden_proto(xdr_string)
++libc_hidden_proto(xdr_u_int)
++libc_hidden_proto(xdr_array)
++libc_hidden_proto(xdr_u_long)
++libc_hidden_proto(xdr_u_short)
++libc_hidden_proto(xdr_authunix_parms)
+ 
+ /*
+@@ -46,17 +53,17 @@
+ xdr_authunix_parms (XDR * xdrs, struct authunix_parms *p)
+ {
+-  if (INTUSE(xdr_u_long) (xdrs, &(p->aup_time))
+-      && INTUSE(xdr_string) (xdrs, &(p->aup_machname), MAX_MACHINE_NAME)
++  if (xdr_u_long (xdrs, &(p->aup_time))
++      && xdr_string (xdrs, &(p->aup_machname), MAX_MACHINE_NAME)
+       && (sizeof (uid_t) == sizeof (short int)
+-	  ? INTUSE(xdr_u_short) (xdrs, (u_short *) & (p->aup_uid))
+-	  : INTUSE(xdr_u_int) (xdrs, (u_int *) & (p->aup_uid)))
++	  ? xdr_u_short (xdrs, (u_short *) & (p->aup_uid))
++	  : xdr_u_int (xdrs, (u_int *) & (p->aup_uid)))
+       && (sizeof (gid_t) == sizeof (short int)
+-	  ? INTUSE(xdr_u_short) (xdrs, (u_short *) & (p->aup_gid))
+-	  : INTUSE(xdr_u_int) (xdrs, (u_int *) & (p->aup_gid)))
+-      && INTUSE(xdr_array) (xdrs, (caddr_t *) & (p->aup_gids),
++	  ? xdr_u_short (xdrs, (u_short *) & (p->aup_gid))
++	  : xdr_u_int (xdrs, (u_int *) & (p->aup_gid)))
++      && xdr_array (xdrs, (caddr_t *) & (p->aup_gids),
+ 			    & (p->aup_len), NGRPS, sizeof (gid_t),
+ 			    (sizeof (gid_t) == sizeof (short int)
+-			     ? (xdrproc_t) INTUSE(xdr_u_short)
+-			     : (xdrproc_t) INTUSE(xdr_u_int))))
++			     ? (xdrproc_t) xdr_u_short
++			     : (xdrproc_t) xdr_u_int)))
+     {
+       return TRUE;
+@@ -64,3 +71,3 @@
+   return FALSE;
+ }
+-INTDEF(xdr_authunix_parms)
++libc_hidden_def(xdr_authunix_parms)
+--- a/libc/inet/rpc/getrpcport.c
++++ b/libc/inet/rpc/getrpcport.c
+@@ -29,5 +29,8 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <alloca.h>
+ #include <errno.h>
+@@ -39,4 +42,7 @@
+ #include <rpc/pmap_clnt.h>
+ #include <sys/socket.h>
++libc_hidden_proto(memcpy)
++libc_hidden_proto(pmap_getport)
++libc_hidden_proto(gethostbyname_r)
+ 
+ int
+@@ -50,6 +56,6 @@
+ 
+   buflen = 1024;
+-  buffer = __alloca (buflen);
+-  while (__gethostbyname_r (host, &hostbuf, buffer, buflen, &hp, &herr) != 0
++  buffer = alloca (buflen);
++  while (gethostbyname_r (host, &hostbuf, buffer, buflen, &hp, &herr) != 0
+ 	 || hp == NULL)
+     if (herr != NETDB_INTERNAL || errno != ERANGE)
+@@ -59,5 +65,5 @@
+ 	/* Enlarge the buffer.  */
+ 	buflen *= 2;
+-	buffer = __alloca (buflen);
++	buffer = alloca (buflen);
+       }
+ 
+--- a/libc/inet/rpc/pmap_prot.c
++++ b/libc/inet/rpc/pmap_prot.c
+@@ -32,8 +32,11 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #include <rpc/types.h>
+ #include <rpc/xdr.h>
+ #include <rpc/pmap_prot.h>
++libc_hidden_proto(xdr_u_long)
++libc_hidden_proto(xdr_pmap)
+ 
+ 
+@@ -44,9 +47,9 @@
+ {
+ 
+-  if (INTUSE(xdr_u_long) (xdrs, &regs->pm_prog) &&
+-      INTUSE(xdr_u_long) (xdrs, &regs->pm_vers) &&
+-      INTUSE(xdr_u_long) (xdrs, &regs->pm_prot))
+-    return INTUSE(xdr_u_long) (xdrs, &regs->pm_port);
++  if (xdr_u_long (xdrs, &regs->pm_prog) &&
++      xdr_u_long (xdrs, &regs->pm_vers) &&
++      xdr_u_long (xdrs, &regs->pm_prot))
++    return xdr_u_long (xdrs, &regs->pm_port);
+   return FALSE;
+ }
+-INTDEF(xdr_pmap)
++libc_hidden_def(xdr_pmap)
+--- a/libc/inet/rpc/rpc_cmsg.c
++++ b/libc/inet/rpc/rpc_cmsg.c
+@@ -31,8 +31,18 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <string.h>
+ #include <sys/param.h>
+ #include <rpc/rpc.h>
++libc_hidden_proto(memcpy)
++libc_hidden_proto(xdr_enum)
++libc_hidden_proto(xdr_opaque)
++libc_hidden_proto(xdr_u_int)
++libc_hidden_proto(xdr_u_long)
++libc_hidden_proto(xdr_opaque_auth)
++libc_hidden_proto(xdr_callmsg)
+ 
+ /*
+@@ -126,5 +136,5 @@
+ 	      if (buf == NULL)
+ 		{
+-		  if (INTUSE(xdr_opaque) (xdrs, oa->oa_base,
++		  if (xdr_opaque (xdrs, oa->oa_base,
+ 					  oa->oa_length) == FALSE)
+ 		    return FALSE;
+@@ -143,6 +153,6 @@
+ 	  if (buf == NULL)
+ 	    {
+-	      if (INTUSE(xdr_enum) (xdrs, &oa->oa_flavor) == FALSE ||
+-		  INTUSE(xdr_u_int) (xdrs, &oa->oa_length) == FALSE)
++	      if (xdr_enum (xdrs, &oa->oa_flavor) == FALSE ||
++		  xdr_u_int (xdrs, &oa->oa_length) == FALSE)
+ 		{
+ 		  return FALSE;
+@@ -166,5 +176,5 @@
+ 	      if (buf == NULL)
+ 		{
+-		  if (INTUSE(xdr_opaque) (xdrs, oa->oa_base,
++		  if (xdr_opaque (xdrs, oa->oa_base,
+ 					  oa->oa_length) == FALSE)
+ 		    return FALSE;
+@@ -183,15 +193,15 @@
+     }
+   if (
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_xid)) &&
+-       INTUSE(xdr_enum) (xdrs, (enum_t *) & (cmsg->rm_direction)) &&
++       xdr_u_long (xdrs, &(cmsg->rm_xid)) &&
++       xdr_enum (xdrs, (enum_t *) & (cmsg->rm_direction)) &&
+        (cmsg->rm_direction == CALL) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_rpcvers)) &&
++       xdr_u_long (xdrs, &(cmsg->rm_call.cb_rpcvers)) &&
+        (cmsg->rm_call.cb_rpcvers == RPC_MSG_VERSION) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_prog)) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_vers)) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_proc)) &&
+-       INTUSE(xdr_opaque_auth) (xdrs, &(cmsg->rm_call.cb_cred)))
+-    return INTUSE(xdr_opaque_auth) (xdrs, &(cmsg->rm_call.cb_verf));
++       xdr_u_long (xdrs, &(cmsg->rm_call.cb_prog)) &&
++       xdr_u_long (xdrs, &(cmsg->rm_call.cb_vers)) &&
++       xdr_u_long (xdrs, &(cmsg->rm_call.cb_proc)) &&
++       xdr_opaque_auth (xdrs, &(cmsg->rm_call.cb_cred)))
++    return xdr_opaque_auth (xdrs, &(cmsg->rm_call.cb_verf));
+   return FALSE;
+ }
+-INTDEF(xdr_callmsg)
++libc_hidden_def(xdr_callmsg)
+--- a/libc/inet/rpc/rpc_commondata.c
++++ b/libc/inet/rpc/rpc_commondata.c
+@@ -28,12 +28,14 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ #include <rpc/rpc.h>
++#include <sys/poll.h>
++#include <sys/select.h>
+ 
+-#ifdef _RPC_THREAD_SAFE_
+ #undef svc_fdset
+ #undef rpc_createerr
+ #undef svc_pollfd
+ #undef svc_max_pollfd
+-#endif /* _RPC_THREAD_SAFE_ */
++
+ 
+ /*
+@@ -41,9 +43,6 @@
+  * by public interfaces
+  */
+-/* We are very tricky here.  We want to have _null_auth in a read-only
+-   section but we cannot add const to the type because this isn't how
+-   the variable is declared.  So we use the section attribute.  */
+-struct opaque_auth _null_auth __attribute__ ((nocommon));
+-libc_hidden_def (_null_auth)
++struct opaque_auth _null_auth;
++
+ fd_set svc_fdset;
+ struct rpc_createerr rpc_createerr;
+--- a/libc/inet/rpc/rpc_dtablesize.c
++++ b/libc/inet/rpc/rpc_dtablesize.c
+@@ -29,7 +29,12 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <unistd.h>
+ #include <rpc/clnt.h>
++libc_hidden_proto(getdtablesize)
++libc_hidden_proto(_rpc_dtablesize)
+ 
+ /*
+@@ -43,5 +48,5 @@
+ 
+   if (size == 0)
+-    size = __getdtablesize ();
++    size = getdtablesize ();
+ 
+   return size;
+--- a/libc/inet/rpc/rpc_prot.c
++++ b/libc/inet/rpc/rpc_prot.c
+@@ -38,8 +38,24 @@
+  * routines are also in this program.
+  */
+-
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
++
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <sys/param.h>
+ 
+ #include <rpc/rpc.h>
++extern bool_t xdr_accepted_reply(XDR *, struct accepted_reply *);
++extern bool_t xdr_rejected_reply(XDR *, struct rejected_reply *);
++libc_hidden_proto(xdr_bytes)
++libc_hidden_proto(xdr_union)
++libc_hidden_proto(xdr_enum)
++libc_hidden_proto(xdr_opaque)
++libc_hidden_proto(xdr_u_long)
++libc_hidden_proto(xdr_opaque_auth)
++libc_hidden_proto(xdr_accepted_reply)
++libc_hidden_proto(xdr_rejected_reply)
++libc_hidden_proto(xdr_replymsg)
++libc_hidden_proto(xdr_callhdr)
++libc_hidden_proto(_seterr_reply)
+ 
+ /* * * * * * * * * * * * * * XDR Authentication * * * * * * * * * * * */
+@@ -53,10 +69,10 @@
+ {
+ 
+-  if (INTUSE(xdr_enum) (xdrs, &(ap->oa_flavor)))
+-    return INTUSE(xdr_bytes) (xdrs, &ap->oa_base,
++  if (xdr_enum (xdrs, &(ap->oa_flavor)))
++    return xdr_bytes (xdrs, &ap->oa_base,
+ 		      &ap->oa_length, MAX_AUTH_BYTES);
+   return FALSE;
+ }
+-INTDEF(xdr_opaque_auth)
++libc_hidden_def(xdr_opaque_auth)
+ 
+ /*
+@@ -66,7 +82,7 @@
+ xdr_des_block (XDR *xdrs, des_block *blkp)
+ {
+-  return INTUSE(xdr_opaque) (xdrs, (caddr_t) blkp, sizeof (des_block));
+-}
+-INTDEF(xdr_des_block)
++  return xdr_opaque (xdrs, (caddr_t) blkp, sizeof (des_block));
++}
++
+ 
+ /* * * * * * * * * * * * * * XDR RPC MESSAGE * * * * * * * * * * * * * * * */
+@@ -79,7 +95,7 @@
+ {
+   /* personalized union, rather than calling xdr_union */
+-  if (!INTUSE(xdr_opaque_auth) (xdrs, &(ar->ar_verf)))
++  if (!xdr_opaque_auth (xdrs, &(ar->ar_verf)))
+     return FALSE;
+-  if (!INTUSE(xdr_enum) (xdrs, (enum_t *) & (ar->ar_stat)))
++  if (!xdr_enum (xdrs, (enum_t *) & (ar->ar_stat)))
+     return FALSE;
+   switch (ar->ar_stat)
+@@ -88,7 +104,7 @@
+       return ((*(ar->ar_results.proc)) (xdrs, ar->ar_results.where));
+     case PROG_MISMATCH:
+-      if (!INTUSE(xdr_u_long) (xdrs, &(ar->ar_vers.low)))
++      if (!xdr_u_long (xdrs, &(ar->ar_vers.low)))
+ 	return FALSE;
+-      return (INTUSE(xdr_u_long) (xdrs, &(ar->ar_vers.high)));
++      return (xdr_u_long (xdrs, &(ar->ar_vers.high)));
+     default:
+       return TRUE;
+@@ -96,5 +112,5 @@
+   return TRUE;		/* TRUE => open ended set of problems */
+ }
+-INTDEF(xdr_accepted_reply)
++libc_hidden_def(xdr_accepted_reply)
+ 
+ /*
+@@ -105,24 +121,24 @@
+ {
+   /* personalized union, rather than calling xdr_union */
+-  if (!INTUSE(xdr_enum) (xdrs, (enum_t *) & (rr->rj_stat)))
++  if (!xdr_enum (xdrs, (enum_t *) & (rr->rj_stat)))
+     return FALSE;
+   switch (rr->rj_stat)
+     {
+     case RPC_MISMATCH:
+-      if (!INTUSE(xdr_u_long) (xdrs, &(rr->rj_vers.low)))
++      if (!xdr_u_long (xdrs, &(rr->rj_vers.low)))
+ 	return FALSE;
+-      return INTUSE(xdr_u_long) (xdrs, &(rr->rj_vers.high));
++      return xdr_u_long (xdrs, &(rr->rj_vers.high));
+ 
+     case AUTH_ERROR:
+-      return INTUSE(xdr_enum) (xdrs, (enum_t *) & (rr->rj_why));
+-    }
+-  return FALSE;
+-}
+-INTDEF(xdr_rejected_reply)
++      return xdr_enum (xdrs, (enum_t *) & (rr->rj_why));
++    }
++  return FALSE;
++}
++libc_hidden_def(xdr_rejected_reply)
+ 
+ static const struct xdr_discrim reply_dscrm[3] =
+ {
+-  {(int) MSG_ACCEPTED, (xdrproc_t) INTUSE(xdr_accepted_reply)},
+-  {(int) MSG_DENIED, (xdrproc_t) INTUSE(xdr_rejected_reply)},
++  {(int) MSG_ACCEPTED, (xdrproc_t) xdr_accepted_reply},
++  {(int) MSG_DENIED, (xdrproc_t) xdr_rejected_reply},
+   {__dontcare__, NULL_xdrproc_t}};
+ 
+@@ -135,13 +151,13 @@
+      struct rpc_msg *rmsg;
+ {
+-  if (INTUSE(xdr_u_long) (xdrs, &(rmsg->rm_xid)) &&
+-      INTUSE(xdr_enum) (xdrs, (enum_t *) & (rmsg->rm_direction)) &&
++  if (xdr_u_long (xdrs, &(rmsg->rm_xid)) &&
++      xdr_enum (xdrs, (enum_t *) & (rmsg->rm_direction)) &&
+       (rmsg->rm_direction == REPLY))
+-    return INTUSE(xdr_union) (xdrs, (enum_t *) & (rmsg->rm_reply.rp_stat),
++    return xdr_union (xdrs, (enum_t *) & (rmsg->rm_reply.rp_stat),
+ 			      (caddr_t) & (rmsg->rm_reply.ru), reply_dscrm,
+ 			      NULL_xdrproc_t);
+   return FALSE;
+ }
+-INTDEF(xdr_replymsg)
++libc_hidden_def(xdr_replymsg)
+ 
+ 
+@@ -161,12 +177,12 @@
+   if (
+        (xdrs->x_op == XDR_ENCODE) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_xid)) &&
+-       INTUSE(xdr_enum) (xdrs, (enum_t *) & (cmsg->rm_direction)) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_rpcvers)) &&
+-       INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_prog)))
+-    return INTUSE(xdr_u_long) (xdrs, &(cmsg->rm_call.cb_vers));
+-  return FALSE;
+-}
+-INTDEF(xdr_callhdr)
++       xdr_u_long (xdrs, &(cmsg->rm_xid)) &&
++       xdr_enum (xdrs, (enum_t *) & (cmsg->rm_direction)) &&
++       xdr_u_long (xdrs, &(cmsg->rm_call.cb_rpcvers)) &&
++       xdr_u_long (xdrs, &(cmsg->rm_call.cb_prog)))
++    return xdr_u_long (xdrs, &(cmsg->rm_call.cb_vers));
++  return FALSE;
++}
++libc_hidden_def(xdr_callhdr)
+ 
+ /* ************************** Client utility routine ************* */
+--- a/libc/inet/rpc/rtime.c
++++ b/libc/inet/rpc/rtime.c
+@@ -29,4 +29,5 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ /*
+  * rtime - get time from remote machine
+@@ -38,4 +39,6 @@
+  * what unix uses.
+  */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <unistd.h>
+@@ -49,4 +52,12 @@
+ #include <errno.h>
+ #include <netinet/in.h>
++libc_hidden_proto(read)
++libc_hidden_proto(socket)
++libc_hidden_proto(close)
++libc_hidden_proto(connect)
++libc_hidden_proto(recvfrom)
++libc_hidden_proto(sendto)
++libc_hidden_proto(poll)
++libc_hidden_proto(rtime)
+ 
+ #define NYEARS	(u_long)(1970 - 1900)
+@@ -61,5 +72,5 @@
+ 
+   save = errno;
+-  __close (s);
++  close (s);
+   __set_errno (save);
+ }
+@@ -84,5 +95,5 @@
+     type = SOCK_DGRAM;
+ 
+-  s = __socket (AF_INET, type, 0);
++  s = socket (AF_INET, type, 0);
+   if (s < 0)
+     return (-1);
+@@ -92,5 +103,5 @@
+   if (type == SOCK_DGRAM)
+     {
+-      res = __sendto (s, (char *) &thetime, sizeof (thetime), 0,
++      res = sendto (s, (char *) &thetime, sizeof (thetime), 0,
+ 		      (struct sockaddr *) addrp, sizeof (*addrp));
+       if (res < 0)
+@@ -103,5 +114,5 @@
+       fd.events = POLLIN;
+       do
+-	res = __poll (&fd, 1, milliseconds);
++	res = poll (&fd, 1, milliseconds);
+       while (res < 0 && errno == EINTR);
+       if (res <= 0)
+@@ -113,5 +124,5 @@
+ 	}
+       fromlen = sizeof (from);
+-      res = __recvfrom (s, (char *) &thetime, sizeof (thetime), 0,
++      res = recvfrom (s, (char *) &thetime, sizeof (thetime), 0,
+ 			(struct sockaddr *) &from, &fromlen);
+       do_close (s);
+@@ -121,10 +132,10 @@
+   else
+     {
+-      if (__connect (s, (struct sockaddr *) addrp, sizeof (*addrp)) < 0)
++      if (connect (s, (struct sockaddr *) addrp, sizeof (*addrp)) < 0)
+ 	{
+ 	  do_close (s);
+ 	  return -1;
+ 	}
+-      res = __read (s, (char *) &thetime, sizeof (thetime));
++      res = read (s, (char *) &thetime, sizeof (thetime));
+       do_close (s);
+       if (res < 0)
+--- a/libc/inet/rpc/svc_auth.c
++++ b/libc/inet/rpc/svc_auth.c
+@@ -31,8 +31,10 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #include <rpc/rpc.h>
+ #include <rpc/svc.h>
+ #include <rpc/svc_auth.h>
++libc_hidden_proto(_authenticate)
+ 
+ /*
+@@ -57,5 +59,4 @@
+ extern enum auth_stat _svcauth_short (struct svc_req *, struct rpc_msg *);
+ 				/* short hand unix style */
+-extern enum auth_stat _svcauth_des (struct svc_req *, struct rpc_msg *);
+ 				/* des style */
+ 
+@@ -69,5 +70,4 @@
+   { _svcauth_unix },		/* AUTH_UNIX */
+   { _svcauth_short },		/* AUTH_SHORT */
+-  { _svcauth_des }		/* AUTH_DES */
+ };
+ #define	AUTH_MAX	3	/* HIGHEST AUTH NUMBER */
+@@ -106,5 +106,5 @@
+   return AUTH_REJECTEDCRED;
+ }
+-INTDEF(_authenticate)
++libc_hidden_def(_authenticate)
+ 
+ static enum auth_stat
+--- a/libc/inet/rpc/xdr_float.c
++++ b/libc/inet/rpc/xdr_float.c
+@@ -35,5 +35,8 @@
+  * xdr.
+  */
+-
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
++
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <endian.h>
+--- a/libc/inet/rpc/xdr_rec.c
++++ b/libc/inet/rpc/xdr_rec.c
+@@ -42,10 +42,20 @@
+  * The other 31 bits encode the byte length of the fragment.
+  */
+-
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
++
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <unistd.h>
+ #include <rpc/rpc.h>
+-#include <libintl.h>
++libc_hidden_proto(memcpy)
++libc_hidden_proto(fputs)
++libc_hidden_proto(lseek)
++libc_hidden_proto(xdrrec_create)
++libc_hidden_proto(xdrrec_skiprecord)
++libc_hidden_proto(xdrrec_eof)
++libc_hidden_proto(xdrrec_endofrecord)
++
+ 
+ #ifdef USE_IN_LIBIO
+@@ -152,5 +162,5 @@
+   if (rstrm == NULL || buf == NULL)
+     {
+-      (void) __fxprintf (NULL, "%s: %s", __func__, _("out of memory\n"));
++      (void) fputs ("xdrrec_create: out of memory\n", stderr);
+       mem_free (rstrm, sizeof (RECSTREAM));
+       mem_free (buf, sendsize + recvsize + BYTES_PER_XDR_UNIT);
+@@ -193,5 +203,5 @@
+   rstrm->last_frag = TRUE;
+ }
+-INTDEF(xdrrec_create)
++libc_hidden_def(xdrrec_create)
+ 
+ 
+@@ -306,5 +316,5 @@
+   long pos;
+ 
+-  pos = __lseek ((int) (long) rstrm->tcp_handle, (long) 0, 1);
++  pos = lseek ((int) (long) rstrm->tcp_handle, (long) 0, 1);
+   if (pos != -1)
+     switch (xdrs->x_op)
+@@ -481,5 +491,5 @@
+   return TRUE;
+ }
+-INTDEF(xdrrec_skiprecord)
++libc_hidden_def(xdrrec_skiprecord)
+ 
+ /*
+@@ -505,5 +515,5 @@
+   return FALSE;
+ }
+-INTDEF(xdrrec_eof)
++libc_hidden_def(xdrrec_eof)
+ 
+ /*
+@@ -532,5 +542,5 @@
+   return TRUE;
+ }
+-INTDEF(xdrrec_endofrecord)
++libc_hidden_def(xdrrec_endofrecord)
+ 
+ 
+--- a/libc/inet/rpc/xdr_stdio.c
++++ b/libc/inet/rpc/xdr_stdio.c
+@@ -35,15 +35,21 @@
+  * from the stream.
+  */
++/* Adapted 2026-12-29 for the uClibc 0.9.29 MIPS build. */
+ 
+ #include <rpc/types.h>
+ #include <stdio.h>
+ #include <rpc/xdr.h>
++libc_hidden_proto(fread)
++libc_hidden_proto(fwrite)
++libc_hidden_proto(fseek)
++libc_hidden_proto(fflush)
++libc_hidden_proto(ftell)
+ 
+ #ifdef USE_IN_LIBIO
+ # include <libio/iolibio.h>
+-# define fflush(s) INTUSE(_IO_fflush) (s)
+-# define fread(p, m, n, s) INTUSE(_IO_fread) (p, m, n, s)
+-# define ftell(s) INTUSE(_IO_ftell) (s)
+-# define fwrite(p, m, n, s) INTUSE(_IO_fwrite) (p, m, n, s)
++# define fflush(s) _IO_fflush (s)
++# define fread(p, m, n, s) _IO_fread (p, m, n, s)
++# define ftell(s) _IO_ftell (s)
++# define fwrite(p, m, n, s) _IO_fwrite (p, m, n, s)
+ #endif
+ 
+@@ -192,3 +198,3 @@
+ }
+ 
+-libc_hidden_def (xdrstdio_create)
++

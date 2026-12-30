@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Logs</title>
+<link href="css/table_noh.css" rel="stylesheet">
+<link href="css/fields.css" rel="stylesheet">
+<link href="css/worktree.css" rel="stylesheet">
+<script defer src="worktree.js"></script>
+<script defer src="live.js"></script>
+</head>
+<body class="page-body">
+<div id="full-page-container">
+<form action="#" method="post" id="target">
+<div class="subhead2">Logs</div>
+<div class="wndr-fields-layout">
+<div class="wndr-actions-row"><button name="action_apply" type="button" data-router-action="log-filter" class="button-apply" disabled>Apply</button> <button name="action_cancel" type="button" data-wndr-action="reset" class="button-rule">Cancel</button></div>
+<div class="wndr-fields-row">
+<table>
+<tr><td height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td align="center"><table cellpadding="0" cellspacing="0">
+<tr><td><b>Current time: <span id="journal-time">—</span></b></td></tr>
+<tr><td><textarea readonly name="log_detail" cols="60" rows="15" wrap="soft" tabindex="-1" class="smallfix">Loading live journal…</textarea></td></tr>
+</table></td></tr>
+<tr><td height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td align="center" height="35"><button name="action_Refresh" type="button" data-wndr-action="refresh" class="button-rule" value="Refresh">Refresh</button> <button name="action_Clear" type="button" data-router-action="clear-log" class="button-rule">Clear Log</button></td></tr>
+<tr><td height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td><b>Include in Log</b> <span class="wndr-live-note" id="log-filter-note"></span></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_1" value="checkboxValue" disabled>Allowed sites</label></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_2" value="checkboxValue" disabled>Blocked sites and services</label></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_3" value="checkboxValue" disabled>Connections to the management interface</label></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_4" value="checkboxValue" disabled>Router operation</label></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_5" value="checkboxValue" disabled>DoS and port scan detection</label></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_6" value="checkboxValue" disabled>Port forwarding and triggering</label></td></tr>
+<tr><td><label class="wndr-log-option"><input type="checkbox" name="log_cat_8" value="checkboxValue" disabled>Automatic Internet connection reset</label></td></tr>
+<tr><td height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+</table>
+</div>
+</div>
+</form>
+</div>
+</body>
+</html>

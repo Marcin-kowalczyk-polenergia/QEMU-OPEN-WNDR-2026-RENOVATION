@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+.DEFAULT_GOAL := all
+.DELETE_ON_ERROR:
+export LC_ALL := C
+# A dry run must not enter directories created by the build.
+submake := $(if $(findstring n,$(firstword -$(MAKEFLAGS))),,+)$(MAKE)
+build:
+	mkdir -p $@
+
+include router/router.mk
+include kernel/kernel.mk
+include system/system.mk
+include services/services.mk
+include rootfs/image.mk
+
+# Only a full build needs all of these host programs.
+ifneq ($(filter all,$(or $(MAKECMDGOALS),all)),)
+tools := cc gcc mipsel-linux-gnu-gcc mipsel-linux-gnu-ld bash perl awk m4 bison flex bc patch tar gzip xz bzip2
+missing := $(shell for t in $(tools); do command -v "$$t" >/dev/null || echo "$$t"; done)
+ifneq ($(strip $(missing)),)
+$(error Missing build tools: $(missing). See Build from source in README.md)
+endif
+endif
+
+.PHONY: all clean help install
+all: kernel ramdisk
+	@echo 'Built build/vmlinux and build/router.cpio.'
+	@if test ! -e local/state.ext4; then echo 'For a new router, run ./create-disk.sh once.'; fi
+	@echo 'Start with ./run.sh and open http://192.168.1.1/ in your Linux browser.'
+	@echo 'For the serial console alone, use ./run.sh --console.'
+
+# Install a standalone copy. Each instance owns its private settings disk.
+PREFIX ?= $(HOME)/wndr-run
+run_dir := $(DESTDIR)$(PREFIX)
+install: kernel ramdisk
+	@test -n "$(run_dir)" && test "$(run_dir)" != /
+	mkdir -p -m 700 "$(run_dir)"
+	install -m 755 run.sh create-disk.sh "$(run_dir)/"
+	install -m 644 build/vmlinux build/router.cpio README.md "$(run_dir)/"
+	cp -R LICENSES docs "$(run_dir)/"
+	@echo 'Installed in $(run_dir). Existing settings are untouched.'
+	@if test ! -e "$(run_dir)/local/state.ext4"; then echo 'Copy a stopped router’s local/state.ext4 or run ./create-disk.sh once in that directory.'; fi
+	@echo 'Run ./run.sh from the installed directory to start the router.'
+
+help:
+	@echo 'make           Build both the kernel and the ramdisk'
+	@echo 'make kernel    Build Linux for Malta'
+	@echo 'make ramdisk   Build and pack the guest filesystem'
+	@echo 'make router    Build the panel backend, networking and local tools'
+	@echo '               Or build just management, network or utilities'
+	@echo 'make runtime   Build the guest C library and its compiler'
+	@echo 'make system    Build the C runtime, BusyBox and routing tools'
+	@echo 'make services  Build the historical applications and libraries'
+	@echo 'make install   Copy a standalone router to ~/wndr-run or PREFIX=path'
+	@echo 'make clean     Remove build outputs and work directories'
+
+clean:
+	rm -rf build system/busybox/work system/iproute2/work system/uclibc/work

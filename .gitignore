@@ -1,0 +1,6 @@
+/build/
+/local/
+/vmlinux
+/router.cpio
+/system/*/work/
+.DS_Store

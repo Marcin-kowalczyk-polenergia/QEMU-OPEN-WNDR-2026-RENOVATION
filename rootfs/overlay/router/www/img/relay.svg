@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="150" height="95" viewBox="0 0 150 95">
+ <title>Three routing hops</title>
+ <defs>
+  <linearGradient id="violet" x1="0" x2="0" y1="0" y2="1">
+   <stop stop-color="#a691d5"/><stop offset=".48" stop-color="#7657ad"/><stop offset="1" stop-color="#58408a"/>
+  </linearGradient>
+  <g id="hop">
+   <circle r="21" fill="url(#violet)" stroke="#ab97ce" stroke-width="1.2"/>
+   <g transform="rotate(45)" fill="white">
+    <path d="M-16 -2h6v-4l7 6-7 6V2h-6ZM16 -2h-6v-4L3 0l7 6V2h6Z"/>
+    <path d="M-2 -3v-7h-4l6-7 6 7H2v7ZM-2 3v7h-4l6 7 6-7H2V3Z"/>
+   </g>
+  </g>
+ </defs>
+ <path d="M23 70 75 25 127 70" fill="none" stroke="#9580bb" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M23 70 75 25 127 70" fill="none" stroke="#d3c8e7" stroke-width="2"/>
+ <use xlink:href="#hop" x="23" y="70"/>
+ <use xlink:href="#hop" x="75" y="25"/>
+ <use xlink:href="#hop" x="127" y="70"/>
+</svg>

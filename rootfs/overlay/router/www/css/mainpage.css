@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: MIT */
+html, .wndr-shell {
+    min-height: 600px;
+}
+.mast {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 25px 0 20px;
+    color: white;
+    background: #292929;
+    font: 12px/1.4 Arial;
+}
+.identity {
+    padding-bottom: 6px;
+}
+.marks {
+    display: flex;
+    align-items: flex-end;
+}
+.marks img:first-child {
+    position: relative;
+    right: 7px;
+}
+.marks img:last-child {
+    object-fit: contain;
+}
+.version {
+    text-align: right;
+    padding-bottom: 1px;
+}
+.version strong {
+    display: block;
+    margin-top: 16px;
+}
+.workspace {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+}
+#page_contain {
+    font-family: Arial;
+}

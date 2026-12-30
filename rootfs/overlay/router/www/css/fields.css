@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: MIT
+   Form spacing for the wired panel. Pages load their main theme last. */
+body {margin:6px}
+body, td, p {font:12px Arial,Helvetica,sans-serif}
+a {text-decoration:none}
+.num {font:10pt 'Courier New',monospace}
+.thead, .ttext {text-align:center}
+.thead, .subhead, .table_header {font-weight:700}
+.subhead, .table_header {color:#fff;background:#767676}
+.wndr-indent {display:inline-block;width:20px;height:12px}

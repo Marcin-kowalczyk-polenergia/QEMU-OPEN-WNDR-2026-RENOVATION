@@ -1,0 +1,27 @@
+_lshrdi3 libgcc2.c __lshrdi3
+_ashldi3 libgcc2.c __ashldi3
+_clz libgcc2.c __clz_tab
+_clzsi2 libgcc2.c __clzsi2
+_fixunsdfsi libgcc2.c __fixunsdfsi
+_udivdi3 libgcc2.c __udivdi3
+_pack_sf fp-bit.c __pack_f
+_unpack_sf fp-bit.c __unpack_f
+_div_sf fp-bit.c __divsf3
+_si_to_sf fp-bit.c __floatsisf
+_sf_to_df fp-bit.c __extendsfdf2
+_thenan_sf fp-bit.c __thenan_sf
+_pack_df dp-bit.c __pack_d
+_unpack_df dp-bit.c __unpack_d
+_addsub_df dp-bit.c __subdf3 __adddf3
+_mul_df dp-bit.c __muldf3
+_div_df dp-bit.c __divdf3
+_fpcmp_parts_df dp-bit.c __fpcmp_parts_d
+_gt_df dp-bit.c __gtdf2
+_ge_df dp-bit.c __gedf2
+_lt_df dp-bit.c __ltdf2
+_le_df dp-bit.c __ledf2
+_si_to_df dp-bit.c __floatsidf
+_df_to_si dp-bit.c __fixdfsi
+_make_df dp-bit.c __make_dp
+_thenan_df dp-bit.c __thenan_df
+_usi_to_df dp-bit.c __floatunsidf

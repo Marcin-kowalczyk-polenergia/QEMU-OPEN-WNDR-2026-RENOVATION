@@ -1,0 +1,25 @@
+--- a/libc/sysdeps/linux/common/adjtimex.c
++++ b/libc/sysdeps/linux/common/adjtimex.c
+@@ -15,3 +15,6 @@
+ _syscall1(int, adjtimex, struct timex *, buf);
+ libc_hidden_def(adjtimex)
+ strong_alias(adjtimex,ntp_adjtime)
++
++/* 2026-12-26 reconstructed SDK time alias. */
++weak_alias(adjtimex,__adjtimex)
+--- a/libc/inet/Makefile.in
++++ b/libc/inet/Makefile.in
+@@ -1,3 +1,4 @@
++# 2026-12-26 Add the reconstructed resolver.
+ # Makefile for uClibc
+ #
+ # Copyright (C) 2000-2006 Erik Andersen <andersen@uclibc.org>
+@@ -23,7 +24,7 @@
+ 	res_query.c gethostbyaddr.c read_etc_hosts_r.c get_hosts_byname_r.c \
+ 	get_hosts_byaddr_r.c gethostbyname2.c getnameinfo.c gethostent.c \
+ 	gethostbyname_r.c gethostbyname2_r.c gethostbyaddr_r.c \
+-	res_comp.c ns_name.c
++	res_comp.c ns_name.c dns.c
+ 
+ # unused ATM
+ CSRC += encodep.c decodep.c formquery.c

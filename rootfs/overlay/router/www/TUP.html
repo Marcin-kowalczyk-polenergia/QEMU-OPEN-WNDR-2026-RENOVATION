@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head><title>Wired Router 2014 — Enable local services</title><meta charset="utf-8">
+<link rel="stylesheet" href="css/worktree.css"><script src="worktree.js" defer></script></head>
+<body class="wndr-confirmation-page">
+<div class="wndr-confirmation" id="tor-confirmation">
+<h1>THIS ACTION WILL <span>ENABLE</span> THE TOR SYSTEM!</h1>
+<div class="wndr-confirmation-actions">
+<form id="fonnnn" name="jakiesnamezebydlaspok" method="POST" action="#">
+<input id="kolejny" name="ijeszczenastepny" type="image" src="img/accept.svg" alt="Confirm Activation" data-router-action="tor-enable">
+</form>
+<a href="DashBoard.htm"><img src="img/cancel.svg" alt="Cancel and return to Home"></a>
+</div>
+
+</div>
+<section id="tor-progress" class="wndr-tor-progress" hidden aria-live="polite">
+<h1 id="tor-result-title">T0R ACTIVATION</h1>
+<div id="tor-pending">
+<p>Once this procedure completes You will be redirected back @ the controlz screen.</p>
+<p>This procedure may take some time if executed for the first time since router boot. Please be patient.</p>
+<p>To opt-in to T0R pipeline to SOCXS @ 9048<br>
+to opt-in to .onion pipeline to HTTP PROXY @ 9049</p>
+<p>T0R Subsystems are now booting up Please Wait.....</p>
+<div class="wndr-tor-spinner" role="status" aria-label="Loading"></div>
+</div>
+<div id="tor-success" hidden>
+<p>T0R Subsystems are up!</p>
+<p>Local services are listening. Tor network connectivity is unverified.</p>
+
+</div>
+<div id="tor-failure" hidden>
+<p>T0R startup could not be confirmed :(</p>
+<p id="tor-detail"></p><p><a href="TDN.html">Disable T0R</a></p>
+</div>
+<p id="tor-back" hidden><a href="DashBoard.htm">Back @ the controlz screen</a></p>
+</section>
+</body></html>

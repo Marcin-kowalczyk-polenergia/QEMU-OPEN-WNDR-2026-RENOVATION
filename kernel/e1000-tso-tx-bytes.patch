@@ -1,0 +1,58 @@
+Subject: [PATCH] e1000: count only repeated headers in TSO transmit bytes
+
+skb_headlen() can include payload in the linear part of an skb. Using
+it to account for every extra segment counts that payload repeatedly
+after GRO forwarding. Reuse the TCP header span already computed in
+e1000_xmit_frame(). This keeps the DMA mapping length, offload setup,
+packet counts and queue accounting unchanged.
+
+Based on Linux v6.1.195. SPDX-License-Identifier: GPL-2.0-only
+---
+diff --git a/drivers/net/ethernet/intel/e1000/e1000_main.c b/drivers/net/ethernet/intel/e1000/e1000_main.c
+--- a/drivers/net/ethernet/intel/e1000/e1000_main.c
++++ b/drivers/net/ethernet/intel/e1000/e1000_main.c
+@@ -2823,7 +2823,7 @@
+ 			struct e1000_tx_ring *tx_ring,
+ 			struct sk_buff *skb, unsigned int first,
+ 			unsigned int max_per_txd, unsigned int nr_frags,
+-			unsigned int mss)
++			unsigned int mss, u8 hdr_len)
+ {
+ 	struct e1000_hw *hw = &adapter->hw;
+ 	struct pci_dev *pdev = adapter->pdev;
+@@ -2939,8 +2939,8 @@
+ 	}
+ 
+ 	segs = skb_shinfo(skb)->gso_segs ?: 1;
+-	/* multiply data chunks by size of headers */
+-	bytecount = ((segs - 1) * skb_headlen(skb)) + skb->len;
++	/* TSO repeats only the headers. The linear head can include data. */
++	bytecount = skb->len + (segs - 1) * hdr_len;
+ 
+ 	tx_ring->buffer_info[i].skb = skb;
+ 	tx_ring->buffer_info[i].segs = segs;
+@@ -3106,6 +3106,7 @@
+ 	unsigned int len = skb_headlen(skb);
+ 	unsigned int nr_frags;
+ 	unsigned int mss;
++	u8 hdr_len = 0;
+ 	int count = 0;
+ 	int tso;
+ 	unsigned int f;
+@@ -3134,7 +3135,6 @@
+ 	 * drops.
+ 	 */
+ 	if (mss) {
+-		u8 hdr_len;
+ 		max_per_txd = min(mss << 2, max_per_txd);
+ 		max_txd_pwr = fls(max_per_txd) - 1;
+ 
+@@ -3241,7 +3241,7 @@
+ 		tx_flags |= E1000_TX_FLAGS_NO_FCS;
+ 
+ 	count = e1000_tx_map(adapter, tx_ring, skb, first, max_per_txd,
+-			     nr_frags, mss);
++			     nr_frags, mss, hdr_len);
+ 
+ 	if (count) {
+ 		/* The descriptors needed is higher than other Intel drivers

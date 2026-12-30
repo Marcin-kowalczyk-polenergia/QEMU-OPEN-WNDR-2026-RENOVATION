@@ -1,0 +1,116 @@
+#!/bin/sh
+# Fixed guest-only helper invoked synchronously by router-control.
+# The worker holds the action lock and confirms udhcpc exit before stop.
+# Numeric exit codes correspond to the closed step list in managed.h.
+export PATH=/rehost/bin:/bin:/sbin:/usr/bin:/usr/sbin
+unset LD_PRELOAD
+BB=/bin/busybox
+umask 077
+set -f
+profile_stop() {
+    phase=10
+    echo 0 > /proc/sys/net/ipv4/ip_forward || return 1
+    /router/bin/router-control forwards-down || return 1
+    phase=11
+    "$BB" route del default dev eth1 2>/dev/null || :
+    # A released lease or a failed static start can leave eth1 unnumbered.
+    if [ "$1" = clear ]; then
+        "$BB" ifconfig eth1 0.0.0.0 up || return 1
+    fi
+    "$BB" rm -f /tmp/wan_time /tmp/udhcpc0.expires /tmp/udhcpc0.expires.rehost || return 1
+    : > /tmp/resolv.conf
+}
+# Use the shell for one line. Keep the whole-file read for other layouts.
+profile_read() {
+    if { IFS= read -r profile_field && ! IFS= read -r profile_more && [ -z "$profile_more" ]; } 2>/dev/null < "$1"; then
+        return 0
+    fi
+    profile_field=$(cat "$1")
+}
+profile_start() {
+    phase=12
+    [ ! -e /tmp/rehost-udhcpc.pid ] || return 1
+    phase=13
+    proto=$(nvram get wan_proto) || return 1
+    phase=14
+    addr=52:54:00:12:34:57
+    if [ "$(nvram get wan_hwaddr_sel)" = 2 ]; then
+        addr=$(nvram get wan_hwaddr2)
+        case "$addr" in ??:??:??:??:??:??) ;; *) return 1;; esac
+    fi
+    profile_read /sys/class/net/eth1/address
+    if [ "$profile_field" != "$addr" ]; then
+        "$BB" ifconfig eth1 down || return 1
+        "$BB" ifconfig eth1 hw ether "$addr" || return 1
+        profile_read /sys/class/net/eth1/address
+        [ "$profile_field" = "$addr" ] || return 1
+    fi
+    "$BB" ifconfig eth1 up || return 1
+    phase=15
+    nvram set "wan_hwaddr=$addr" || return 1
+    case "$proto" in
+    dhcp)
+        phase=22
+        set -- -f -i eth1 -p /tmp/rehost-udhcpc.pid -s /rehost/wan-dhcp-event
+        name=$(nvram get wan_hostname)
+        [ -z "$name" ] || set -- "$@" -H "$name"
+        /router/dhcp/udhcpc "$@" </dev/null >/dev/console 2>&1 &
+        child=$!
+        left=5
+        while [ "$left" -gt 0 ]; do
+            kill -0 "$child" 2>/dev/null || return 1
+            if [ -s /tmp/rehost-udhcpc.pid ] &&
+               profile_read /tmp/rehost-udhcpc.pid && [ "$profile_field" = "$child" ]; then
+                return 0
+            fi
+            left=$((left-1))
+            "$BB" sleep 1
+        done
+        # Avoid leaving an unregistered foreground client after a launch failure.
+        if read num comm state parent rest < "/proc/$child/stat" &&
+           [ "$num" = "$child" ] && [ "$parent" = "$$" ] && [ "$state" != Z ]; then
+            kill -TERM "$child" 2>/dev/null || :
+            wait "$child" 2>/dev/null || :
+        fi
+        return 1
+        ;;
+    static)
+        # router-control validates the three NVRAM values before boot and Apply.
+        phase=16
+        ip=$(nvram get wan_ipaddr)
+        mask=$(nvram get wan_netmask)
+        gw=$(nvram get wan_gateway)
+        for value in "$ip" "$mask" "$gw"; do
+            case "$value" in ''|*[!0-9.]*|.*|*.|*..*) return 1;; esac
+        done
+        phase=17
+        [ "$(nvram get wan_dns_sel)" = 1 ] || return 1
+        servers=$(nvram get wan_dns1)
+        case "$servers" in ''|*[!0-9.\ ]*) return 1;; esac
+        phase=18
+        [ -f /tmp/rehost-routing.ready ] || return 1
+        phase=19
+        "$BB" ifconfig eth1 "$ip" netmask "$mask" up || return 1
+        phase=20
+        "$BB" route add default gw "$gw" dev eth1 || return 1
+        phase=17
+        : > /tmp/resolv.conf
+        for ns in $servers; do echo "nameserver $ns" >>/tmp/resolv.conf || return 1; done
+        nvram set "wan_dns=$servers" set wan_lease=0 set dhcp_serv_ip= || return 1
+        phase=21
+        read now unused < /proc/uptime
+        cat /proc/net/dev > /dev/null && echo "${now%%.*}" > /tmp/wan_time || return 1
+        phase=10
+        /router/bin/router-control forwards-up || return 1
+        echo 1 > /proc/sys/net/ipv4/ip_forward || return 1
+        ;;
+    *) phase=13; return 1 ;;
+    esac
+}
+
+case "$1" in
+    clear|stop) profile_stop "$1" || exit "$phase" ;;
+    boot|start) profile_start "$1" || exit "$phase" ;;
+    *) exit 2 ;;
+esac
+exit 0

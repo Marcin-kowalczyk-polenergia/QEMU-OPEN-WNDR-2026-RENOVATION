@@ -1,0 +1,350 @@
+/*
+ * Editable router webroot, local workspace.
+ * Original CSS-drawn controls (no roundleft/roundright GIF slices).
+ * Deliberately compact, shaded, 2014-style interface; no UI framework.
+ * Palette: charcoal / slate / subdued teal. Artwork remains local.
+ */
+html { background:#e5e5e5; color:#252e30; }
+body { font:13px/1.4 Arial,Helvetica,sans-serif; }
+a { color:#28556a; }
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+[tabindex]:focus-visible { outline:2px solid #227b8b; outline-offset:2px; }
+[hidden] { display:none !important; }
+h1,.thead { color:#294e5b; }
+h1 { font-size:18px; margin:4px 0 10px; }
+p { margin:5px 0; }
+td,th { vertical-align:middle; }
+.wndr-rule { height:1px; background:#9aafb4; margin:4px 0; }
+.wndr-separator { padding:0 0 3px; }
+
+/* Shared push buttons: one real box and an unpadded label. */
+button, input[type=button],input[type=submit], .wndr-action {
+  -webkit-appearance:none; appearance:none; box-sizing:border-box;
+  display:inline-flex; align-items:center; justify-content:center;
+  vertical-align:middle; white-space:nowrap; text-align:center;
+  min-height:28px; min-width:82px; height:auto!important; margin:3px 4px!important;
+  padding:5px 13px!important; border:1px solid #344d56!important;
+  border-radius:7px!important; background:#476570!important;
+  background:linear-gradient(to bottom,#6e8b94 0%,#4c6b76 47%,#3b5863 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 1px 2px rgba(0,0,0,.18);
+  color:#fff!important; font:bold 12px/16px Arial,Helvetica,sans-serif!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.35); text-decoration:none!important; cursor:pointer;
+}
+button.button-apply:not(:disabled) {
+  border-color:#355a45!important;
+  background:linear-gradient(to bottom,#70937c,#4e755c 48%,#3e634c)!important;
+}
+button:disabled,input[type=button]:disabled,input[type=submit]:disabled,.wndr-action[aria-disabled=true] {
+  border-color:#89959a!important;
+  background:linear-gradient(to bottom,#e1e5e6,#bdc6c9)!important;
+  box-shadow:inset 0 1px 0 #f7f8f8; color:#39464c!important;
+  opacity:1!important; text-shadow:none; cursor:default;
+}
+button:not(:disabled):hover,input[type=button]:not(:disabled):hover { filter:brightness(1.09); }
+button:not(:disabled):active,input[type=button]:not(:disabled):active { box-shadow:inset 0 1px 4px rgba(0,0,0,.32); filter:brightness(.92); }
+
+/* Original shell and masthead. No generated preview shell. */
+body.wndr-shell { margin:0;padding:0;min-width:820px;overflow:auto;background:#e5e5e5; }
+#all, #all > tbody > tr > td, #all > tbody > tr > td > table { width:100%;height:auto!important;vertical-align:top; }
+.newtopframe { background:#292929;color:#fff; }
+.newtopframe td { vertical-align:middle; }
+.newtopframe img { vertical-align:bottom; }
+.newtopframe td:first-child { padding-bottom:6px; }
+.wndr-local-note { color:#dce7e9; margin-top:5px; font-size:11px; }
+ul.tabs {
+  display:flex; align-items:flex-end; list-style:none; margin:0; padding:6px 12px 0;
+  background:#292929; overflow:hidden; gap:5px;
+}
+ul.tabs li { margin:0;padding:0; list-style:none; }
+ul.tabs a {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+  width:186px;height:34px;padding:0 10px; background:linear-gradient(#697478,#485256);
+  color:#f8fafb;border:1px solid #333c40;border-bottom:0;border-radius:8px 8px 0 0;
+  font:bold 14px/1.2 Arial,Helvetica,sans-serif;text-decoration:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15);
+}
+ul.tabs a:hover { background:linear-gradient(#778589,#536268); }
+ul.tabs a.current,ul.tabs a.current:hover { background:#e5e5e5;color:#202729; border-color:#b9c3c5; }
+#basic-table,#advance-table { width:100%!important;height:auto!important;table-layout:fixed; }
+#basic-table > tbody > tr,#advance-table > tbody > tr { height:auto!important; }
+#basic-table > tbody > tr > td,#advance-table > tbody > tr > td { vertical-align:top;height:auto!important; }
+#basic-table > tbody > tr > td:first-child,#advance-table > tbody > tr > td:first-child { width:220px!important; }
+#basic-table > tbody > tr > td+td,#advance-table > tbody > tr > td+td { width:auto!important; }
+.basic-menu,.advance-menu { margin:13px 10px 0; padding:0;width:198px;height:auto!important;list-style:none; }
+.basic-menu .basic-menu-div,.advance-menu li { list-style:none; margin:0; padding:0; }
+.basic-menu .basic-menu-div,.advance-menu li.noSub,.advance-menu li.Sub,.advance-menu li.SubActive {
+  box-sizing:border-box;width:100%;margin:0 0 5px;
+}
+.basic-menu a,.advance-menu li.noSub > a,.advance-menu li.Sub > a,.advance-menu li.SubActive > a {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+  min-height:31px; padding:5px 11px; background:linear-gradient(#fff,#e3e7e8);
+  color:#263238;border:1px solid #aeb8bb;border-radius:7px;
+  box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(0,0,0,.12);
+  font:bold 13px/1.2 Arial,Helvetica,sans-serif;text-decoration:none;
+}
+.basic-menu a::after,.advance-menu li.noSub > a::after,.advance-menu li.Sub > a::after,.advance-menu li.SubActive > a::after {
+  content:""; display:block;flex:0 0 auto; width:6px;height:6px;
+  margin:0 2px 0 9px; border-right:2px solid currentColor;border-top:2px solid currentColor;
+  transform:rotate(45deg);
+}
+.advance-menu li.Sub > a[aria-expanded="true"]::after { transform:rotate(135deg); margin-top:-3px; }
+.basic-menu a span,.advance-menu a span { display:block;float:none;margin:0;padding:0;background:none;color:inherit;font:inherit; }
+.advance-menu li.subHeader { margin:0 0 7px; padding:0; width:100%; }
+.advance-menu li.subHeader > ul { margin:0 0 0 10px!important;padding:0 0 0 9px!important; height:auto!important;width:auto!important;list-style:none;border-left:1px solid #a8b4b8; }
+.advance-menu li.subHeader a {
+  box-sizing:border-box; display:flex; align-items:center; min-height:28px;
+  padding:5px 8px; margin:0 0 3px; border:1px solid transparent;border-radius:5px;
+  color:#33494f;background:#eef0f0;font:normal 12px/1.25 Arial,Helvetica,sans-serif;text-decoration:none;
+}
+.basic-menu a:hover,.advance-menu a:hover { background:linear-gradient(#f9ffff,#d4e5e8);border-color:#90a8af; }
+.basic-menu a.current-link,.advance-menu li > a.current-link {
+  background:linear-gradient(#65828c,#405e69); color:#fff;
+  border-color:#3e5861;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 1px rgba(0,0,0,.1);
+}
+#page,#page2 {
+  display:block;box-sizing:border-box;margin:12px 12px 0 0!important;width:calc(100% - 12px)!important;
+  min-width:590px;height:calc(100vh - 255px)!important;min-height:520px;border:0;
+}
+body.wndr-shell .pane { display:block; }
+
+/* Forms: same controls and form names, centered groups, consistent geometry. */
+body.page-body { background:#e5e5e5!important;overflow:auto!important;padding:0!important;margin:0!important; }
+body.page-body #full-page-container {
+  position:relative!important;left:auto!important;top:auto!important;width:auto!important;
+  max-width:860px;min-height:0;box-sizing:border-box;background:#efefef;margin:0 0 12px;padding:16px 21px 20px;
+  border:1px solid #a2afb3;border-radius:8px;box-shadow:0 2px 3px rgba(0,0,0,.08);overflow:visible!important;
+}
+body.page-body .cover-image,body.page-body .body-image,body.page-body .subtop-image,
+body.page-body .subfooter-image,body.page-body .subhead2-bottom { display:none!important; }
+body.page-body .subhead2 {
+  position:static!important;height:auto!important;width:auto!important;background:none!important;
+  margin:0 0 5px!important;padding:0 0 9px!important;color:#294e5b!important;
+  font:bold 18px/1.3 Arial,Helvetica,sans-serif;border-bottom:1px solid #a0b2b7;
+}
+body.page-body .subhead2-table { position:static!important;width:100%!important;height:auto!important;table-layout:auto!important;border-collapse:collapse; }
+body.page-body .scroll-pane { width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important; }
+body.page-body .scroll-pane > table { width:100%!important; }
+body.page-body .table-seperate-border,body.page-body .scrollpane-table-seperate-border { padding-left:0!important;padding-right:0!important; }
+body.page-body #topframe { height:63px!important;margin:0!important;display:block;width:100%!important;border:0; }
+html.wndr-embedded,body.wndr-embedded-body { background:transparent!important; margin:0!important;padding:0!important; }
+body.wndr-embedded-body table { width:100%!important;border-collapse:collapse; }
+body.page-body td,body.wndr-embedded-body td { padding-top:2px;padding-bottom:2px;font-size:13px; }
+body.page-body .table-seperate-border[align=center] { padding-top:8px!important;padding-bottom:8px!important; }
+body.page-body .wndr-field { width:55%!important;text-align:left!important;white-space:nowrap; }
+body.page-body .wndr-field input[type=text], body.page-body .wndr-field select { min-width:166px; }
+body.page-body .wndr-field input[maxlength="3"] { min-width:0;width:37px;text-align:center;padding-left:1px;padding-right:1px; }
+body.page-body .wndr-field input[name=Spoofmac],body.page-body .wndr-field input[name=rsv_mac] { min-width:177px; }
+body.page-body input[type=text],body.page-body input[type=password],body.page-body textarea,body.page-body select,
+body.wndr-popup-content input[type=text] {
+  box-sizing:border-box; min-height:24px; color:#161b1d;background:#fff;border:1px solid #74868e;
+  -webkit-text-fill-color:currentColor; opacity:1;
+  border-radius:4px;padding:3px 6px; font:13px/1.2 Arial,Helvetica,sans-serif;
+}
+body.page-body input.num { font:13px "Courier New",monospace; }
+/* Disabled input values are still information, not barely visible placeholders. */
+body.page-body input[type=text]:disabled,body.page-body input[type=password]:disabled,
+body.page-body textarea:disabled,body.page-body select:disabled,
+body.wndr-popup-content input[type=text]:disabled {
+  background:#cbd2d5;color:#39464c;border-color:#78898f;
+  -webkit-text-fill-color:currentColor;opacity:1;cursor:default;
+}
+input[type=radio],input[type=checkbox] { vertical-align:middle;margin:0 6px 0 0;accent-color:#426c78; }
+body.page-body textarea { max-width:100%;width:510px;box-sizing:border-box;resize:vertical;min-height:170px;height:192px;
+  font:12px/1.45 "Courier New",monospace; padding:8px;background:#fff; }
+/* Read-only logs are output, not disabled controls. Preserve full text contrast
+   in WebKit as well as other browsers. White console on a light-grey panel. */
+body.page-body textarea[name=log_detail]:not(:disabled) {
+  color:#080808!important;-webkit-text-fill-color:#080808!important;
+  background:#fff!important;border-color:#74868e;opacity:1!important;
+  font:14px/1.5 "Courier New",monospace;
+}
+.wndr-log-option { display:inline-flex;align-items:center;cursor:pointer;min-height:20px; }
+/* Tables share a restrained border palette and properly centred headers. */
+table[border="1"] { border-collapse:collapse;border:1px solid #a4b0b4;background:#f8f8f8;color:#161b1d; }
+table[border="1"] td,table[border="1"] th { border:1px solid #b9c3c5;padding:6px 8px!important;font-size:12px; }
+table[border="1"] tr:nth-child(even) { background:#e5e9ea; }
+table[border="1"] tr.wndr-table-heading { background:#e1e9eb; }
+table[border="1"] .table_header td,table[border="1"] .thead { text-decoration:none; }
+table[border="1"] .table_header { background:#536a73;color:white;font-weight:bold; }
+table[border="1"] .table_header td { text-align:center; }
+table[border="1"] .thead { color:#294e5b;font-weight:bold; }
+body.wndr-settings table[border="1"] tr:first-child { background:#e1e9eb; }
+body.wndr-settings table[border="1"] tr td { text-align:center; }
+table.sortable td { text-align:center; }
+table.sortable td:last-child { text-align:left; }
+table.sortable .table_header td:last-child { text-align:center; }
+table.sortable td:first-child { width:7%!important; }
+table.sortable td:nth-child(2) { width:24%!important; }
+table.sortable td:nth-child(3) { width:30%!important; }
+table.sortable td:last-child { width:39%!important; }
+.subheadtext { cursor:default; }
+
+/* Five original home tiles; same actions and local art, no sliced backplates. */
+body.wndr-dashboard { margin:0;padding:0;background:#e5e5e5; }
+.wndr-tiles { border-collapse:separate;border-spacing:7px; margin:-7px 0 0 -7px;table-layout:fixed; }
+.wndr-tiles td.wndr-tile {
+  box-sizing:border-box;width:194px; min-width:194px;height:185px;vertical-align:top;
+  border:1px solid #b5c0c3;border-radius:8px;background:#fff;overflow:hidden;
+  box-shadow:0 2px 3px rgba(0,0,0,.10); padding:0;
+}
+.wndr-tile-top { position:relative;box-sizing:border-box;height:148px; padding:19px 6px 8px; text-align:center;
+  border-radius:8px 8px 0 0; background:#fff; }
+img.wndr-tile-warning { position:absolute;left:8px;top:7px;width:25px;height:25px; }
+.wndr-tile-art { display:flex;align-items:center;justify-content:center;height:98px; }
+.wndr-tile-art img { display:block;max-height:95px;max-width:145px;object-fit:contain; }
+
+/* Subtle local presentation adjustment. Keep artwork bytes and Tor/status art intact. */
+#Internet .wndr-tile-art img,
+#Wireless .wndr-tile-art img,
+#AttachedDevices .wndr-tile-art img {
+  -webkit-filter:saturate(1.22) contrast(1.07);
+  filter:saturate(1.22) contrast(1.07);
+}
+.wndr-tile-title { display:block; margin-top:2px; color:#273337;font-size:17px;line-height:20px;white-space:nowrap; text-align:center; }
+.wndr-tile-status { display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;
+  border-top:1px solid #c1ccce;border-radius:0 0 7px 7px;background:linear-gradient(#f1f3f3,#dce2e3);
+  font:bold 12px/1.2 Arial,Helvetica,sans-serif; color:#3e4d51;text-align:center;white-space:nowrap; }
+.wndr-tile-status.wndr-tile-warning { background:linear-gradient(#fff2c4,#f1d991);color:#4d3b16;border-top-color:#c4aa65; }
+.wndr-tile-normal strong { color:#326640; }
+.wndr-tile-tor { gap:44px; }
+.wndr-tile-tor a { display:flex;align-items:center;justify-content:center; }
+.wndr-tile-tor img { width:30px;height:30px;object-fit:contain; }
+#Internet,#AttachedDevices { cursor:pointer; }
+#Internet:hover,#AttachedDevices:hover { border-color:#718f98;box-shadow:0 2px 5px rgba(0,0,0,.18); }
+#Wireless { cursor:default; }
+
+/* Advanced Home: two matching data panels and four matching radio-status panels. */
+body.wndr-advanced-home { margin:0;padding:0;background:#e5e5e5; }
+.wndr-advanced-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;max-width:710px; }
+.wndr-info-panel {
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#efefef;
+  border:1px solid #a2afb3;border-radius:8px;box-shadow:0 2px 3px rgba(0,0,0,.10);
+}
+.wndr-info-panel h2 { display:flex;align-items:center;min-height:31px;box-sizing:border-box;margin:0;padding:6px 12px;
+  background:linear-gradient(#697e86,#455d65);font:bold 13px/1.25 Arial,Helvetica,sans-serif;color:#fff;
+  border-bottom:1px solid #374f58;text-shadow:0 1px 1px rgba(0,0,0,.25); }
+.wndr-info-body { flex:1;padding:9px 11px; }
+.wndr-info-table { border-collapse:collapse;width:100%; }
+.wndr-info-table th,.wndr-info-table td { border:0;border-bottom:1px solid #d2d7d9;
+  padding:5px 3px;font:12px/1.3 Arial,Helvetica,sans-serif; text-align:left; }
+.wndr-info-table th { width:49%;font-weight:bold;color:#364348; }
+.wndr-info-table td { overflow-wrap:break-word; }
+.wndr-info-table .wndr-info-section th { color:#2c6676;font-weight:bold;padding-top:8px;background:#e0e7e9; }
+.wndr-info-table tr:last-child th,.wndr-info-table tr:last-child td { border-bottom:0; }
+.wndr-info-actions { display:flex;align-items:center;justify-content:center; min-height:40px;padding:6px;
+  background:#e0e5e6;border-top:1px solid #c5ced1; }
+.wndr-info-actions button { min-width:0; font-size:11px!important; padding:5px 9px!important; margin:2px 3px!important; }
+.wndr-radio-panel .wndr-info-body { display:flex;align-items:center;justify-content:space-between; min-height:46px; }
+.wndr-off { display:inline-block;padding:3px 9px;border-radius:5px;background:#cbd2d5;border:1px solid #8a9a9f;color:#39464c;font-size:11px; }
+/* Popup pages and the statistics interval. */
+.wndr-popup-page { margin:12px; }
+.wndr-popup-page iframe { display:block;width:100%;border:0; }
+#StatTable { height:350px; } #StatIntvl { height:104px; }
+body.wndr-popup-content { box-sizing:border-box; margin:0!important;padding:12px!important;background:#e5e5e5!important; }
+body.wndr-popup-content td { font-size:13px; }
+body.wndr-popup-content > form > table,body.wndr-popup-content > div > table { max-width:790px; margin-left:auto;margin-right:auto; }
+body.wndr-popup-content h1 { font-size:18px; }
+body.wndr-stats-content { padding:4px 0!important; }
+body.wndr-stats-content table[border="1"] td { padding:4px 3px!important;font-size:12px;white-space:nowrap; }
+body.wndr-stats-content table[border="1"] tr:first-child { background:#e1e9eb; }
+/* Keep the grid still when real counters gain digits or values go unknown.
+   Narrow popups scroll horizontally; long values have their full cell title. */
+#live-ports { table-layout:fixed;width:100%;min-width:650px;font-variant-numeric:tabular-nums; }
+#live-ports td { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:16px; }
+#live-ports td > span { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#live-connection { table-layout:fixed;width:100%;font-variant-numeric:tabular-nums; }
+#live-connection td { width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#live-connection-note { min-height:2.8em;line-height:1.4; }
+
+.wndr-poll-controls { display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px; }
+.wndr-poll-controls input { width:64px;text-align:center; }
+.wndr-state-note { font:12px Arial,sans-serif;color:#465b62;text-align:center;margin:8px 0; }
+
+/* Service confirmation controls, without dozens of empty table cells. */
+body.wndr-confirmation-page { margin:0;padding:0;background:#e5e5e5; }
+.wndr-confirmation { box-sizing:border-box;max-width:710px;padding:24px;
+  background:#e5e5e5;text-align:center; }
+.wndr-confirmation h1 { margin:4px 0 24px;color:#8e3030;font:bold 22px/1.35 Arial,Helvetica,sans-serif; }
+.wndr-confirmation h1 span { text-decoration:underline; }
+.wndr-confirmation-actions { display:flex;align-items:center;justify-content:center;gap:40px; }
+.wndr-confirmation-actions form { margin:0; }
+.wndr-confirmation-actions img,.wndr-confirmation-actions input[type=image] { width:175px;height:175px;display:block; }
+.wndr-confirmation-actions input[type=image]:disabled { opacity:.67;cursor:default; }
+
+/* Original author's T0R lifecycle voice and single archived loader GIF.
+   Confirmation controls disappear as a unit, never shift from status text. */
+.wndr-tor-progress { box-sizing:border-box; width:100%; padding:24px;
+  color:purple; background:#e5e5e5; text-align:left;
+  font: normal 32px/1.3 "Times New Roman",serif; }
+.wndr-tor-progress h1 { font: inherit; margin:4px 0 16px; color:purple; }
+.wndr-tor-progress p { margin:12px 0; }
+.wndr-tor-progress a { color:purple; text-decoration:underline; }
+.wndr-tor-spinner { display:block;width:300px;height:300px;max-width:100%;
+  object-fit:contain;margin:36px auto 0; }
+@media (prefers-reduced-motion:reduce) { .wndr-tor-spinner { display:none; } }
+
+/* Live read-only observations, without changing the existing navigation or artwork. */
+#TorRouter .wndr-tile-top { padding:14px 0 0; }
+#TorRouter .wndr-tile-art { height:102px; }
+.wndr-tor-observation {
+  display:block; font:bold 15px/31px Arial,Helvetica,sans-serif; white-space:nowrap;
+  border-top:1px solid #e8ce8e; color:#724900; background:linear-gradient(#fff9e6,#ffedb9);
+}
+.wndr-tor-running { color:#145718; border-color:#a9d588; background:linear-gradient(#effcdd,#c6ed9c); }
+.wndr-tor-stopped { color:#a51d18; border-color:#edb9b6; background:linear-gradient(#fff4f2,#ffd7d2); }
+.wndr-live-note { font:12px Arial,sans-serif; color:#465b62; margin:4px 0; }
+#settings-source { margin-left:12px; }
+.wndr-live-settings input:disabled { opacity:1; }
+
+/* Only a verified, fresh WAN echo gets the vivid success strip. */
+#Internet_bottom.wndr-tile-normal {
+  background:linear-gradient(#b2e46e,#69b733);
+  border-top-color:#528d2b;
+  color:#183109;
+}
+
+/* Known disconnected is an error; intentionally disabled is not. */
+#Internet_bottom.wndr-tile-down {
+  background:linear-gradient(#c72d25,#9e1b17);
+  border-top-color:#8c1714;
+  color:#fff;
+  font-size:14px;
+}
+#Wireless_bottom.wndr-tile-off {
+  background:linear-gradient(#d5d9db,#bcc3c5);
+  border-top-color:#a1aaad;
+  color:#263337;
+}
+#wan-result.wndr-wan-down { color:#a51d19; font-weight:bold; }
+#wan-result.wndr-wan-warning { color:#714b08; font-weight:bold; }
+#wan-result.wndr-wan-normal { color:#285d16; font-weight:bold; }
+
+.wndr-state-note:empty,.wndr-live-note:empty { display:none; }
+
+.wndr-login { background:#e5e5e5; margin:0; }
+.wndr-admin { margin:12px; width:520px; max-width:calc(100% - 24px); font:13px Arial,sans-serif; color:#21292c; }
+.wndr-login .wndr-admin { margin:12vh auto; width:414px; }
+.wndr-admin header { display:flex; background:#292929; color:white; align-items:flex-end; padding:16px 21px; gap:15px; border-radius:7px 7px 0 0; }
+.wndr-admin form { background:#efefef; padding:16px 22px; border:1px solid #aeb8bb; border-radius:6px; box-shadow:0 2px 3px #0001; }
+.wndr-login form { border-radius:0 0 6px 6px; }
+.wndr-admin h1 { margin:0 0 18px; font:bold 18px Arial,sans-serif; color:#365862; border-bottom:1px solid #a4b4b8; padding-bottom:11px; }
+.wndr-admin label { display:flex; align-items:center; justify-content:space-between; margin:10px 0; }
+.wndr-admin input { width:52%; background:#fff; border:1px solid #819399; border-radius:3px; padding:5px; }
+.wndr-admin form div { text-align:center; border-top:1px solid #a4b4b8; padding-top:14px; margin-top:16px; }
+.wndr-admin [role=alert] { color:#8f2d2d; }
+#settings-source { max-width:760px; white-space:normal; line-height:1.45; }
+
+/* SPDX-License-Identifier: MIT */
+.wndr-tor-spinner::after {
+  content:""; display:block; box-sizing:border-box; width:76px; height:76px;
+  margin:0 auto; border:8px solid #c9c4d2; border-top-color:#593f90;
+  border-radius:50%; animation:wndr-wait 1.15s linear infinite;
+}
+@keyframes wndr-wait {to {transform:rotate(360deg)}}
+
+/* Keep the toolbar separate from the table of settings. */
+.wndr-fields-layout { display: table; width: 100%; border-collapse: collapse; line-height: normal; background-attachment: fixed; }
+.wndr-actions-row { text-align: center; padding: 8px 0; }
+.wndr-mode-row { padding: 2px 0; }
+.wndr-fields-row { padding: 2px 0 6px; }
+.wndr-fields-row > table { width: 100%; border-collapse: collapse; }

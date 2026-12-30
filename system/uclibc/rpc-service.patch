@@ -1,0 +1,1893 @@
+--- a/libc/inet/rpc/auth_none.c
++++ b/libc/inet/rpc/auth_none.c
+@@ -35,6 +35,12 @@
+  */
+ 
+-#include <rpc/rpc.h>
+-#include <bits/libc-lock.h>
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
++#include "rpc_private.h"
++
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_opaque_auth)
++libc_hidden_proto(authnone_create)
+ 
+ #define MAX_MARSHAL_SIZE 20
+@@ -65,36 +71,39 @@
+ };
+ 
+-static struct authnone_private_s authnone_private;
+-__libc_once_define(static, authnone_private_guard);
++/* The existing RPC destructor owns this thread's allocation. */
++#ifndef __UCLIBC_HAS_THREADS__
++static struct authnone_private_s *single;
++#endif
+ 
+-static void authnone_create_once (void);
+-
+-static void
+-authnone_create_once (void)
++AUTH *
++authnone_create (void)
+ {
+-  struct authnone_private_s *ap;
+   XDR xdr_stream;
+   XDR *xdrs;
+-
+-  ap = &authnone_private;
++#ifdef __UCLIBC_HAS_THREADS__
++  void **slot = &RPC_THREAD_VARIABLE (authnone_private_s);
++#else
++  void **slot = (void **) &single;
++#endif
++  struct authnone_private_s *ap = *slot;
++  if (ap)
++    return &ap->no_client;
++  ap = calloc (1, sizeof *ap);
++  if (!ap)
++    return NULL;
+ 
+   ap->no_client.ah_cred = ap->no_client.ah_verf = _null_auth;
+   ap->no_client.ah_ops = (struct auth_ops *) &ops;
+   xdrs = &xdr_stream;
+-  INTUSE(xdrmem_create) (xdrs, ap->marshalled_client,
++  xdrmem_create (xdrs, ap->marshalled_client,
+ 			 (u_int) MAX_MARSHAL_SIZE, XDR_ENCODE);
+-  (void) INTUSE(xdr_opaque_auth) (xdrs, &ap->no_client.ah_cred);
+-  (void) INTUSE(xdr_opaque_auth) (xdrs, &ap->no_client.ah_verf);
++  (void) xdr_opaque_auth (xdrs, &ap->no_client.ah_cred);
++  (void) xdr_opaque_auth (xdrs, &ap->no_client.ah_verf);
+   ap->mcnt = XDR_GETPOS (xdrs);
+   XDR_DESTROY (xdrs);
++  *slot = ap;
++  return &ap->no_client;
+ }
+-
+-AUTH *
+-authnone_create (void)
+-{
+-  __libc_once (authnone_private_guard, authnone_create_once);
+-  return &authnone_private.no_client;
+-}
+-INTDEF (authnone_create)
++libc_hidden_def (authnone_create)
+ 
+ static bool_t
+--- a/libc/inet/rpc/auth_unix.c
++++ b/libc/inet/rpc/auth_unix.c
+@@ -38,4 +38,7 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <errno.h>
+ #include <limits.h>
+@@ -44,5 +47,4 @@
+ #include <string.h>
+ #include <unistd.h>
+-#include <libintl.h>
+ #include <sys/param.h>
+ 
+@@ -52,7 +54,19 @@
+ #include <rpc/auth_unix.h>
+ 
+-#ifdef USE_IN_LIBIO
+-# include <wchar.h>
+-#endif
++libc_hidden_proto(memcpy)
++libc_hidden_proto(getegid)
++libc_hidden_proto(geteuid)
++libc_hidden_proto(getgroups)
++libc_hidden_proto(gethostname)
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_authunix_parms)
++libc_hidden_proto(xdr_opaque_auth)
++libc_hidden_proto(gettimeofday)
++libc_hidden_proto(fputs)
++libc_hidden_proto(perror)
++libc_hidden_proto(abort)
++libc_hidden_proto(authunix_create)
++libc_hidden_proto(authunix_create_default)
++
+ 
+ /*
+@@ -111,5 +125,5 @@
+     {
+ no_memory:
+-      (void) __fxprintf (NULL, "%s: %s", __func__, _("out of memory\n"));
++      (void) fputs (_("authunix_create: out of memory\n"), stderr);
+       mem_free (auth, sizeof (*auth));
+       mem_free (au, sizeof (*au));
+@@ -124,5 +138,5 @@
+    * fill in param struct from the given params
+    */
+-  (void) __gettimeofday (&now, (struct timezone *) 0);
++  (void) gettimeofday (&now, (struct timezone *) 0);
+   aup.aup_time = now.tv_sec;
+   aup.aup_machname = machname;
+@@ -135,6 +149,6 @@
+    * Serialize the parameters into origcred
+    */
+-  INTUSE(xdrmem_create) (&xdrs, mymem, MAX_AUTH_BYTES, XDR_ENCODE);
+-  if (!INTUSE(xdr_authunix_parms) (&xdrs, &aup))
++  xdrmem_create (&xdrs, mymem, MAX_AUTH_BYTES, XDR_ENCODE);
++  if (!xdr_authunix_parms (&xdrs, &aup))
+     abort ();
+   au->au_origcred.oa_length = len = XDR_GETPOS (&xdrs);
+@@ -152,5 +166,5 @@
+   return auth;
+ }
+-INTDEF (authunix_create)
++libc_hidden_def (authunix_create)
+ 
+ /*
+@@ -163,9 +177,9 @@
+   char machname[MAX_MACHINE_NAME + 1];
+ 
+-  if (__gethostname (machname, MAX_MACHINE_NAME) == -1)
++  if (gethostname (machname, MAX_MACHINE_NAME) == -1)
+     abort ();
+   machname[MAX_MACHINE_NAME] = 0;
+-  uid_t uid = __geteuid ();
+-  gid_t gid = __getegid ();
++  uid_t uid = geteuid ();
++  gid_t gid = getegid ();
+ 
+   int max_nr_groups;
+@@ -177,5 +191,10 @@
+      might have to redo all this if the number of groups has changed
+      between the two calls.  */
+-  max_nr_groups = __getgroups (0, NULL);
++  max_nr_groups = getgroups (0, NULL);
++  if (max_nr_groups < 0)
++    return NULL;
++  /* A zero-size getgroups query returns a count, never an array. */
++  if (max_nr_groups == 0)
++    return authunix_create (machname, uid, gid, 0, NULL);
+ 
+   /* Just some random reasonable stack limit.  */
+@@ -191,8 +210,8 @@
+     }
+ 
+-  int len = __getgroups (max_nr_groups, gids);
++  int len = getgroups (max_nr_groups, gids);
+   if (len == -1)
+     {
+-      if (errno == EINVAL)
++      if (errno == EINVAL && !retry)
+ 	{
+ 	  /* New groups added in the meantime.  Try again.  */
+@@ -202,6 +221,7 @@
+ 	  goto again;
+ 	}
+-      /* No other error can happen.  */
+-      abort ();
++      if (max_nr_groups >= ALLOCA_LIMIT || retry)
++        free (gids);
++      return NULL;
+     }
+ 
+@@ -209,5 +229,5 @@
+      list of groups to NGRPS members since the code in
+      authuxprot.c transforms a fixed array.  Grrr.  */
+-  AUTH *result = INTUSE(authunix_create) (machname, uid, gid, MIN (NGRPS, len),
++  AUTH *result = authunix_create (machname, uid, gid, MIN (NGRPS, len),
+ 					  gids);
+ 
+@@ -217,5 +237,5 @@
+   return result;
+ }
+-INTDEF (authunix_create_default)
++libc_hidden_def (authunix_create_default)
+ 
+ /*
+@@ -246,5 +266,5 @@
+     {
+       au = AUTH_PRIVATE (auth);
+-      INTUSE(xdrmem_create) (&xdrs, verf->oa_base, verf->oa_length,
++      xdrmem_create (&xdrs, verf->oa_base, verf->oa_length,
+ 			     XDR_DECODE);
+ 
+@@ -255,5 +275,5 @@
+ 	  au->au_shcred.oa_base = NULL;
+ 	}
+-      if (INTUSE(xdr_opaque_auth) (&xdrs, &au->au_shcred))
++      if (xdr_opaque_auth (&xdrs, &au->au_shcred))
+ 	{
+ 	  auth->ah_cred = au->au_shcred;
+@@ -262,5 +282,5 @@
+ 	{
+ 	  xdrs.x_op = XDR_FREE;
+-	  (void) INTUSE(xdr_opaque_auth) (&xdrs, &au->au_shcred);
++	  (void) xdr_opaque_auth (&xdrs, &au->au_shcred);
+ 	  au->au_shcred.oa_base = NULL;
+ 	  auth->ah_cred = au->au_origcred;
+@@ -290,16 +310,16 @@
+   aup.aup_machname = NULL;
+   aup.aup_gids = (gid_t *) NULL;
+-  INTUSE(xdrmem_create) (&xdrs, au->au_origcred.oa_base,
++  xdrmem_create (&xdrs, au->au_origcred.oa_base,
+ 			 au->au_origcred.oa_length, XDR_DECODE);
+-  stat = INTUSE(xdr_authunix_parms) (&xdrs, &aup);
++  stat = xdr_authunix_parms (&xdrs, &aup);
+   if (!stat)
+     goto done;
+ 
+   /* update the time and serialize in place */
+-  (void) __gettimeofday (&now, (struct timezone *) 0);
++  (void) gettimeofday (&now, (struct timezone *) 0);
+   aup.aup_time = now.tv_sec;
+   xdrs.x_op = XDR_ENCODE;
+   XDR_SETPOS (&xdrs, 0);
+-  stat = INTUSE(xdr_authunix_parms) (&xdrs, &aup);
++  stat = xdr_authunix_parms (&xdrs, &aup);
+   if (!stat)
+     goto done;
+@@ -309,5 +329,5 @@
+   /* free the struct authunix_parms created by deserializing */
+   xdrs.x_op = XDR_FREE;
+-  (void) INTUSE(xdr_authunix_parms) (&xdrs, &aup);
++  (void) xdr_authunix_parms (&xdrs, &aup);
+   XDR_DESTROY (&xdrs);
+   return stat;
+@@ -344,8 +364,8 @@
+   struct audata *au = AUTH_PRIVATE (auth);
+ 
+-  INTUSE(xdrmem_create) (xdrs, au->au_marshed, MAX_AUTH_BYTES, XDR_ENCODE);
+-  if ((!INTUSE(xdr_opaque_auth) (xdrs, &(auth->ah_cred))) ||
+-      (!INTUSE(xdr_opaque_auth) (xdrs, &(auth->ah_verf))))
+-    perror (_("auth_unix.c: Fatal marshalling problem"));
++  xdrmem_create (xdrs, au->au_marshed, MAX_AUTH_BYTES, XDR_ENCODE);
++  if ((!xdr_opaque_auth (xdrs, &(auth->ah_cred))) ||
++      (!xdr_opaque_auth (xdrs, &(auth->ah_verf))))
++    perror (_("auth_none.c - Fatal marshalling problem"));
+   else
+     au->au_mpos = XDR_GETPOS (xdrs);
+--- a/libc/inet/rpc/clnt_perror.c
++++ b/libc/inet/rpc/clnt_perror.c
+@@ -31,17 +31,23 @@
+  *   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <string.h>
+-#include <libintl.h>
+-#include <rpc/rpc.h>
+-
+-#ifdef USE_IN_LIBIO
+-# include <wchar.h>
+-# include <libio/iolibio.h>
+-#endif
++#include "rpc_private.h"
++
++libc_hidden_proto(__glibc_strerror_r)
++libc_hidden_proto(fputs)
++libc_hidden_proto(clnt_sperrno)
++libc_hidden_proto(clnt_sperror)
++libc_hidden_proto(clnt_perror)
++libc_hidden_proto(clnt_spcreateerror)
++libc_hidden_proto(asprintf)
++
+ 
+ static char *auth_errmsg (enum auth_stat stat) internal_function;
+ 
+-#ifdef _RPC_THREAD_SAFE_
++#ifdef __UCLIBC_HAS_THREADS__
+ /*
+  * Making buf a preprocessor macro requires renaming the local
+@@ -84,17 +90,17 @@
+     case RPC_PROGNOTREGISTERED:
+     case RPC_FAILED:
+-      res = __asprintf (&str, "%s: %s\n", msg, errstr);
++      res = asprintf (&str, "%s: %s\n", msg, errstr);
+       break;
+ 
+     case RPC_CANTSEND:
+     case RPC_CANTRECV:
+-      res = __asprintf (&str, "%s: %s; errno = %s\n",
+-			msg, errstr, __strerror_r (e.re_errno,
++      res = asprintf (&str, "%s: %s; errno = %s\n",
++			msg, errstr, __glibc_strerror_r (e.re_errno,
+ 						   chrbuf, sizeof chrbuf));
+       break;
+ 
+     case RPC_VERSMISMATCH:
+-      res = __asprintf (&str,
+-			_("%s: %s; low version = %lu, high version = %lu"),
++      res = asprintf (&str,
++			_("%s: %s; low version = %lu, high version = %lu\n"),
+ 			msg, errstr, e.re_vers.low, e.re_vers.high);
+       break;
+@@ -103,7 +109,7 @@
+       tmpstr = auth_errmsg (e.re_why);
+       if (tmpstr != NULL)
+-	res = __asprintf (&str, _("%s: %s; why = %s\n"), msg, errstr, tmpstr);
++	res = asprintf (&str, _("%s: %s; why = %s\n"), msg, errstr, tmpstr);
+       else
+-	res = __asprintf (&str, _("\
++	res = asprintf (&str, _("\
+ %s: %s; why = (unknown authentication error - %d)\n"),
+ 			  msg, errstr, (int) e.re_why);
+@@ -111,11 +117,11 @@
+ 
+     case RPC_PROGVERSMISMATCH:
+-      res = __asprintf (&str,
+-			_("%s: %s; low version = %lu, high version = %lu"),
++      res = asprintf (&str,
++			_("%s: %s; low version = %lu, high version = %lu\n"),
+ 			msg, errstr, e.re_vers.low, e.re_vers.high);
+       break;
+ 
+     default:			/* unknown */
+-      res = __asprintf (&str, "%s: %s; s1 = %lu, s2 = %lu",
++      res = asprintf (&str, "%s: %s; s1 = %lu, s2 = %lu\n",
+ 			msg, errstr, e.re_lb.s1, e.re_lb.s2);
+       break;
+@@ -136,5 +142,7 @@
+ clnt_perror (CLIENT * rpch, const char *msg)
+ {
+-  (void) __fxprintf (NULL, "%s", clnt_sperror (rpch, msg));
++  const char *line = clnt_sperror (rpch, msg);
++  if (line != NULL)
++    (void) fputs (line, stderr);
+ }
+ libc_hidden_def (clnt_perror)
+@@ -150,72 +158,72 @@
+ {
+ #define RPC_SUCCESS_IDX		0
+-  N_("RPC: Success")
++  _("RPC: Success")
+   "\0"
+ #define RPC_CANTENCODEARGS_IDX	(RPC_SUCCESS_IDX + sizeof "RPC: Success")
+-  N_("RPC: Can't encode arguments")
++  _("RPC: Can't encode arguments")
+   "\0"
+ #define RPC_CANTDECODERES_IDX	(RPC_CANTENCODEARGS_IDX \
+ 				 + sizeof "RPC: Can't encode arguments")
+-  N_("RPC: Can't decode result")
++  _("RPC: Can't decode result")
+   "\0"
+ #define RPC_CANTSEND_IDX	(RPC_CANTDECODERES_IDX \
+ 				 + sizeof "RPC: Can't decode result")
+-  N_("RPC: Unable to send")
++  _("RPC: Unable to send")
+   "\0"
+ #define RPC_CANTRECV_IDX	(RPC_CANTSEND_IDX \
+ 				 + sizeof "RPC: Unable to send")
+-  N_("RPC: Unable to receive")
++  _("RPC: Unable to receive")
+   "\0"
+ #define RPC_TIMEDOUT_IDX	(RPC_CANTRECV_IDX \
+ 				 + sizeof "RPC: Unable to receive")
+-  N_("RPC: Timed out")
++  _("RPC: Timed out")
+   "\0"
+ #define RPC_VERSMISMATCH_IDX	(RPC_TIMEDOUT_IDX \
+ 				 + sizeof "RPC: Timed out")
+-  N_("RPC: Incompatible versions of RPC")
++  _("RPC: Incompatible versions of RPC")
+   "\0"
+ #define RPC_AUTHERROR_IDX	(RPC_VERSMISMATCH_IDX \
+ 				 + sizeof "RPC: Incompatible versions of RPC")
+-  N_("RPC: Authentication error")
++  _("RPC: Authentication error")
+   "\0"
+ #define RPC_PROGUNAVAIL_IDX		(RPC_AUTHERROR_IDX \
+ 				 + sizeof "RPC: Authentication error")
+-  N_("RPC: Program unavailable")
++  _("RPC: Program unavailable")
+   "\0"
+ #define RPC_PROGVERSMISMATCH_IDX (RPC_PROGUNAVAIL_IDX \
+ 				  + sizeof "RPC: Program unavailable")
+-  N_("RPC: Program/version mismatch")
++  _("RPC: Program/version mismatch")
+   "\0"
+ #define RPC_PROCUNAVAIL_IDX	(RPC_PROGVERSMISMATCH_IDX \
+ 				 + sizeof "RPC: Program/version mismatch")
+-  N_("RPC: Procedure unavailable")
++  _("RPC: Procedure unavailable")
+   "\0"
+ #define RPC_CANTDECODEARGS_IDX	(RPC_PROCUNAVAIL_IDX \
+ 				 + sizeof "RPC: Procedure unavailable")
+-  N_("RPC: Server can't decode arguments")
++  _("RPC: Server can't decode arguments")
+   "\0"
+ #define RPC_SYSTEMERROR_IDX	(RPC_CANTDECODEARGS_IDX \
+ 				 + sizeof "RPC: Server can't decode arguments")
+-  N_("RPC: Remote system error")
++  _("RPC: Remote system error")
+   "\0"
+ #define RPC_UNKNOWNHOST_IDX	(RPC_SYSTEMERROR_IDX \
+ 				 + sizeof "RPC: Remote system error")
+-  N_("RPC: Unknown host")
++  _("RPC: Unknown host")
+   "\0"
+ #define RPC_UNKNOWNPROTO_IDX	(RPC_UNKNOWNHOST_IDX \
+ 				 + sizeof "RPC: Unknown host")
+-  N_("RPC: Unknown protocol")
++  _("RPC: Unknown protocol")
+   "\0"
+ #define RPC_PMAPFAILURE_IDX	(RPC_UNKNOWNPROTO_IDX \
+ 				 + sizeof "RPC: Unknown protocol")
+-  N_("RPC: Port mapper failure")
++  _("RPC: Port mapper failure")
+   "\0"
+ #define RPC_PROGNOTREGISTERED_IDX (RPC_PMAPFAILURE_IDX \
+ 				   + sizeof "RPC: Port mapper failure")
+-  N_("RPC: Program not registered")
++  _("RPC: Program not registered")
+   "\0"
+ #define RPC_FAILED_IDX		(RPC_PROGNOTREGISTERED_IDX \
+ 				 + sizeof "RPC: Program not registered")
+-  N_("RPC: Failed (unspecified error)")
++  _("RPC: Failed (unspecified error)")
+ };
+ 
+@@ -255,5 +263,5 @@
+       if (rpc_errlist[i].status == stat)
+ 	{
+-	  return _(rpc_errstr + rpc_errlist[i].message_off);
++	  return (char *) _(rpc_errstr + rpc_errlist[i].message_off);
+ 	}
+     }
+@@ -265,5 +273,7 @@
+ clnt_perrno (enum clnt_stat num)
+ {
+-  (void) __fxprintf (NULL, "%s", clnt_sperrno (num));
++  const char *line = clnt_sperrno (num);
++  if (line != NULL)
++    (void) fputs (line, stderr);
+ }
+ 
+@@ -286,5 +296,5 @@
+     case RPC_SYSTEMERROR:
+       connector = " - ";
+-      errstr = __strerror_r (ce->cf_error.re_errno, chrbuf, sizeof chrbuf);
++      errstr = __glibc_strerror_r (ce->cf_error.re_errno, chrbuf, sizeof chrbuf);
+       break;
+ 
+@@ -294,5 +304,5 @@
+ 
+   char *str;
+-  if (__asprintf (&str, "%s: %s%s%s\n",
++  if (asprintf (&str, "%s: %s%s%s\n",
+ 		  msg, clnt_sperrno (ce->cf_stat), connector, errstr) < 0)
+     return NULL;
+@@ -309,5 +319,7 @@
+ clnt_pcreateerror (const char *msg)
+ {
+-  (void) __fxprintf (NULL, "%s", clnt_spcreateerror (msg));
++  const char *line = clnt_spcreateerror (msg);
++  if (line != NULL)
++    (void) fputs (line, stderr);
+ }
+ 
+@@ -321,32 +333,32 @@
+ {
+ #define AUTH_OK_IDX		0
+-   N_("Authentication OK")
++   _("Authentication OK")
+    "\0"
+ #define AUTH_BADCRED_IDX	(AUTH_OK_IDX + sizeof "Authentication OK")
+-   N_("Invalid client credential")
++   _("Invalid client credential")
+    "\0"
+ #define AUTH_REJECTEDCRED_IDX	(AUTH_BADCRED_IDX \
+ 				 + sizeof "Invalid client credential")
+-   N_("Server rejected credential")
++   _("Server rejected credential")
+    "\0"
+ #define AUTH_BADVERF_IDX	(AUTH_REJECTEDCRED_IDX \
+ 				 + sizeof "Server rejected credential")
+-   N_("Invalid client verifier")
++   _("Invalid client verifier")
+    "\0"
+ #define AUTH_REJECTEDVERF_IDX	(AUTH_BADVERF_IDX \
+ 				 + sizeof "Invalid client verifier")
+-   N_("Server rejected verifier")
++   _("Server rejected verifier")
+    "\0"
+ #define AUTH_TOOWEAK_IDX	(AUTH_REJECTEDVERF_IDX \
+ 				 + sizeof "Server rejected verifier")
+-   N_("Client credential too weak")
++   _("Client credential too weak")
+    "\0"
+ #define AUTH_INVALIDRESP_IDX	(AUTH_TOOWEAK_IDX \
+ 				 + sizeof "Client credential too weak")
+-   N_("Invalid server verifier")
++   _("Invalid server verifier")
+    "\0"
+ #define AUTH_FAILED_IDX		(AUTH_INVALIDRESP_IDX \
+ 				 + sizeof "Invalid server verifier")
+-   N_("Failed (unspecified error)")
++   _("Failed (unspecified error)")
+ };
+ 
+@@ -373,14 +385,7 @@
+       if (auth_errlist[i].status == stat)
+ 	{
+-	  return _(auth_errstr + auth_errlist[i].message_off);
++	  return (char *) _(auth_errstr + auth_errlist[i].message_off);
+ 	}
+     }
+   return NULL;
+ }
+-
+-
+-libc_freeres_fn (free_mem)
+-{
+-  /* Not libc_freeres_ptr, since buf is a macro.  */
+-  free (buf);
+-}
+--- a/libc/inet/rpc/clnt_raw.c
++++ b/libc/inet/rpc/clnt_raw.c
+@@ -37,8 +37,20 @@
+  */
+ 
+-#include <rpc/rpc.h>
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
++#include "rpc_private.h"
+ #include <rpc/svc.h>
+ #include <rpc/xdr.h>
+-#include <libintl.h>
++
++libc_hidden_proto(perror)
++libc_hidden_proto(authnone_create)
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_callhdr)
++libc_hidden_proto(xdr_replymsg)
++libc_hidden_proto(xdr_opaque_auth)
++libc_hidden_proto(svc_getreq)
++libc_hidden_proto(_seterr_reply)
++#include <stddef.h>
+ 
+ #define MCALL_MSG_SIZE 24
+@@ -59,6 +71,6 @@
+     u_int mcnt;
+   };
+-#ifdef _RPC_THREAD_SAFE_
+-#define clntraw_private RPC_THREAD_VARIABLE(clntraw_private_s)
++#ifdef __UCLIBC_HAS_THREADS__
++#define clntraw_private (*(struct clntraw_private_s **)&RPC_THREAD_VARIABLE(clntraw_private_s))
+ #else
+ static struct clntraw_private_s *clntraw_private;
+@@ -110,7 +122,7 @@
+   call_msg.rm_call.cb_prog = prog;
+   call_msg.rm_call.cb_vers = vers;
+-  INTUSE(xdrmem_create) (xdrs, clp->mashl_callmsg.msg, MCALL_MSG_SIZE,
++  xdrmem_create (xdrs, clp->mashl_callmsg.msg, MCALL_MSG_SIZE,
+ 			 XDR_ENCODE);
+-  if (!INTUSE(xdr_callhdr) (xdrs, &call_msg))
++  if (!xdr_callhdr (xdrs, &call_msg))
+     {
+       perror (_ ("clnt_raw.c: fatal header serialization error"));
+@@ -122,5 +134,5 @@
+    * Set xdrmem for client/server shared buffer
+    */
+-  INTUSE(xdrmem_create) (xdrs, clp->_raw_buf, UDPMSGSIZE, XDR_FREE);
++  xdrmem_create (xdrs, clp->_raw_buf, UDPMSGSIZE, XDR_FREE);
+ 
+   /*
+@@ -128,5 +140,5 @@
+    */
+   client->cl_ops = (struct clnt_ops *) &client_ops;
+-  client->cl_auth = INTUSE(authnone_create) ();
++  client->cl_auth = authnone_create ();
+   return client;
+ }
+@@ -173,5 +185,5 @@
+    * all going on in one process. Yuk.
+    */
+-  INTUSE(svc_getreq) (1);
++  svc_getreq (1);
+ 
+   /*
+@@ -183,5 +195,5 @@
+   msg.acpted_rply.ar_results.where = resultsp;
+   msg.acpted_rply.ar_results.proc = xresults;
+-  if (!INTUSE(xdr_replymsg) (xdrs, &msg))
++  if (!xdr_replymsg (xdrs, &msg))
+     return RPC_CANTDECODERES;
+   _seterr_reply (&msg, &error);
+@@ -210,5 +222,5 @@
+ 	{
+ 	  xdrs->x_op = XDR_FREE;
+-	  (void) INTUSE(xdr_opaque_auth) (xdrs, &(msg.acpted_rply.ar_verf));
++	  (void) xdr_opaque_auth (xdrs, &(msg.acpted_rply.ar_verf));
+ 	}
+     }
+--- a/libc/inet/rpc/clnt_udp.c
++++ b/libc/inet/rpc/clnt_udp.c
+@@ -32,7 +32,9 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <unistd.h>
+-#include <libintl.h>
+ #include <rpc/rpc.h>
+ #include <rpc/xdr.h>
+@@ -45,19 +47,36 @@
+ #include <rpc/pmap_clnt.h>
+ #include <net/if.h>
+-#include <ifaddrs.h>
+-#ifdef USE_IN_LIBIO
+-# include <wchar.h>
+-#endif
+-#include <fcntl.h>
+ 
+ #ifdef IP_RECVERR
+-#include <errqueue.h>
++#include "errqueue.h"
+ #include <sys/uio.h>
+ #endif
+ 
+-#include <kernel-features.h>
+-
+-extern bool_t xdr_opaque_auth (XDR *, struct opaque_auth *);
+-extern u_long _create_xid (void);
++libc_hidden_proto(memcmp)
++libc_hidden_proto(ioctl)
++libc_hidden_proto(socket)
++libc_hidden_proto(close)
++libc_hidden_proto(__cmsg_nxthdr)
++libc_hidden_proto(authnone_create)
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_callhdr)
++libc_hidden_proto(xdr_replymsg)
++libc_hidden_proto(xdr_opaque_auth)
++libc_hidden_proto(pmap_getport)
++libc_hidden_proto(_seterr_reply)
++libc_hidden_proto(setsockopt)
++libc_hidden_proto(bindresvport)
++libc_hidden_proto(recvfrom)
++libc_hidden_proto(sendto)
++libc_hidden_proto(recvmsg)
++libc_hidden_proto(poll)
++libc_hidden_proto(fputs)
++libc_hidden_proto(__rpc_thread_createerr)
++libc_hidden_proto(clntudp_bufcreate)
++libc_hidden_proto(clntudp_create)
++#include "rpc-if.h"
++
++
++extern u_long _create_xid (void) attribute_hidden;
+ 
+ /*
+@@ -119,7 +138,7 @@
+  */
+ CLIENT *
+-__libc_clntudp_bufcreate (struct sockaddr_in *raddr, u_long program,
++clntudp_bufcreate (struct sockaddr_in *raddr, u_long program,
+ 			  u_long version, struct timeval wait, int *sockp,
+-			  u_int sendsz, u_int recvsz, int flags)
++			  u_int sendsz, u_int recvsz)
+ {
+   CLIENT *cl;
+@@ -134,6 +153,5 @@
+     {
+       struct rpc_createerr *ce = &get_rpc_createerr ();
+-      (void) __fxprintf (NULL, "%s: %s",
+-			 "clntudp_create", _("out of memory\n"));
++      (void) fputs (_("clntudp_create: out of memory\n"), stderr);
+       ce->cf_stat = RPC_SYSTEMERROR;
+       ce->cf_error.re_errno = ENOMEM;
+@@ -166,6 +184,6 @@
+   call_msg.rm_call.cb_prog = program;
+   call_msg.rm_call.cb_vers = version;
+-  INTUSE(xdrmem_create) (&(cu->cu_outxdrs), cu->cu_outbuf, sendsz, XDR_ENCODE);
+-  if (!INTUSE(xdr_callhdr) (&(cu->cu_outxdrs), &call_msg))
++  xdrmem_create (&(cu->cu_outxdrs), cu->cu_outbuf, sendsz, XDR_ENCODE);
++  if (!xdr_callhdr (&(cu->cu_outxdrs), &call_msg))
+     {
+       goto fooy;
+@@ -176,29 +194,5 @@
+       int dontblock = 1;
+ 
+-#ifdef SOCK_NONBLOCK
+-# ifndef __ASSUME_SOCK_CLOEXEC
+-      if (__have_sock_cloexec >= 0)
+-# endif
+-	{
+-	  *sockp = __socket (AF_INET, SOCK_DGRAM|SOCK_NONBLOCK|flags,
+-			     IPPROTO_UDP);
+-# ifndef __ASSUME_SOCK_CLOEXEC
+-	  if (__have_sock_cloexec == 0)
+-	    __have_sock_cloexec = *sockp >= 0 || errno != EINVAL ? 1 : -1;
+-# endif
+-	}
+-#endif
+-#ifndef __ASSUME_SOCK_CLOEXEC
+-# ifdef SOCK_CLOEXEC
+-      if (__have_sock_cloexec < 0)
+-# endif
+-	{
+-	  *sockp = __socket (AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+-# ifdef SOCK_CLOEXEC
+-	  if (flags & SOCK_CLOEXEC)
+-	    __fcntl (*sockp, F_SETFD, FD_CLOEXEC);
+-# endif
+-	}
+-#endif
++      *sockp = socket (AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+       if (__builtin_expect (*sockp < 0, 0))
+ 	{
+@@ -210,15 +204,9 @@
+       /* attempt to bind to prov port */
+       (void) bindresvport (*sockp, (struct sockaddr_in *) 0);
+-#ifndef __ASSUME_SOCK_CLOEXEC
+-# ifdef SOCK_CLOEXEC
+-      if (__have_sock_cloexec < 0)
+-# endif
+-	/* the sockets rpc controls are non-blocking */
+-	(void) __ioctl (*sockp, FIONBIO, (char *) &dontblock);
+-#endif
++      (void) ioctl (*sockp, FIONBIO, &dontblock);
+ #ifdef IP_RECVERR
+       {
+ 	int on = 1;
+-	__setsockopt (*sockp, SOL_IP, IP_RECVERR, &on, sizeof(on));
++	setsockopt (*sockp, SOL_IP, IP_RECVERR, &on, sizeof(on));
+       }
+ #endif
+@@ -230,5 +218,5 @@
+     }
+   cu->cu_sock = *sockp;
+-  cl->cl_auth = INTUSE(authnone_create) ();
++  cl->cl_auth = authnone_create ();
+   return cl;
+ fooy:
+@@ -239,15 +227,5 @@
+   return (CLIENT *) NULL;
+ }
+-INTDEF (__libc_clntudp_bufcreate)
+-
+-CLIENT *
+-clntudp_bufcreate (struct sockaddr_in *raddr, u_long program, u_long version,
+-		   struct timeval wait, int *sockp, u_int sendsz,
+-		   u_int recvsz)
+-{
+-  return INTUSE(__libc_clntudp_bufcreate) (raddr, program, version, wait,
+-					   sockp, sendsz, recvsz, 0);
+-}
+-INTDEF (clntudp_bufcreate)
++libc_hidden_def (clntudp_bufcreate)
+ 
+ CLIENT *
+@@ -259,31 +237,23 @@
+      int *sockp;
+ {
+-  return INTUSE(__libc_clntudp_bufcreate) (raddr, program, version, wait,
+-					   sockp, UDPMSGSIZE, UDPMSGSIZE, 0);
+-}
+-INTDEF (clntudp_create)
++  return clntudp_bufcreate (raddr, program, version, wait,
++					   sockp, UDPMSGSIZE, UDPMSGSIZE);
++}
++libc_hidden_def (clntudp_create)
+ 
+ static int
+ is_network_up (int sock)
+ {
+-  struct ifaddrs *ifa;
+-
+-  if (getifaddrs (&ifa) != 0)
+-    return 0;
+-
+-  struct ifaddrs *run = ifa;
+-  while (run != NULL)
+-    {
+-      if ((run->ifa_flags & IFF_UP) != 0
+-	  && run->ifa_addr != NULL
+-	  && run->ifa_addr->sa_family == AF_INET)
+-	break;
+-
+-      run = run->ifa_next;
+-    }
+-
+-  freeifaddrs (ifa);
+-
+-  return run != NULL;
++  struct ifreq rows[UDPMSGSIZE / sizeof (struct ifreq)];
++  int count = rpc_interfaces (sock, rows, sizeof rows);
++  for (int i = 0; i < count; ++i)
++    {
++      int flags = rpc_flags (sock, &rows[i]);
++      if (flags < 0)
++        break;
++      if ((flags & IFF_UP) && rows[i].ifr_addr.sa_family == AF_INET)
++        return 1;
++    }
++  return 0;
+ }
+ 
+@@ -343,5 +313,5 @@
+ 
+ send_again:
+-  if (__sendto (cu->cu_sock, cu->cu_outbuf, outlen, 0,
++  if (sendto (cu->cu_sock, cu->cu_outbuf, outlen, 0,
+ 		(struct sockaddr *) &(cu->cu_raddr), cu->cu_rlen)
+       != outlen)
+@@ -372,5 +342,5 @@
+   for (;;)
+     {
+-      switch (__poll (&fd, 1, milliseconds))
++      switch (poll (&fd, 1, milliseconds))
+ 	{
+ 
+@@ -426,5 +396,5 @@
+ 	  msg.msg_control = cbuf;
+ 	  msg.msg_controllen = 256;
+-	  ret = __recvmsg (cu->cu_sock, &msg, MSG_ERRQUEUE);
++	  ret = recvmsg (cu->cu_sock, &msg, MSG_ERRQUEUE);
+ 	  if (ret >= 0
+ 	      && memcmp (cbuf + 256, cu->cu_outbuf, ret) == 0
+@@ -450,6 +420,6 @@
+ 	{
+ 	  fromlen = sizeof (struct sockaddr);
+-	  inlen = __recvfrom (cu->cu_sock, cu->cu_inbuf,
+-			      (int) cu->cu_recvsz, MSG_DONTWAIT,
++	  inlen = recvfrom (cu->cu_sock, cu->cu_inbuf,
++			      (int) cu->cu_recvsz, 0,
+ 			      (struct sockaddr *) &from, &fromlen);
+ 	}
+@@ -478,6 +448,6 @@
+    * now decode and validate the response
+    */
+-  INTUSE(xdrmem_create) (&reply_xdrs, cu->cu_inbuf, (u_int) inlen, XDR_DECODE);
+-  ok = INTUSE(xdr_replymsg) (&reply_xdrs, &reply_msg);
++  xdrmem_create (&reply_xdrs, cu->cu_inbuf, (u_int) inlen, XDR_DECODE);
++  ok = xdr_replymsg (&reply_xdrs, &reply_msg);
+   /* XDR_DESTROY(&reply_xdrs);  save a few cycles on noop destroy */
+   if (ok)
+@@ -495,5 +465,5 @@
+ 	    {
+ 	      xdrs->x_op = XDR_FREE;
+-	      (void) INTUSE(xdr_opaque_auth) (xdrs,
++	      (void) xdr_opaque_auth (xdrs,
+ 					      &(reply_msg.acpted_rply.ar_verf));
+ 	    }
+@@ -630,5 +600,5 @@
+   if (cu->cu_closeit)
+     {
+-      (void) __close (cu->cu_sock);
++      (void) close (cu->cu_sock);
+     }
+   XDR_DESTROY (&(cu->cu_outxdrs));
+--- a/libc/inet/rpc/get_myaddress.c
++++ b/libc/inet/rpc/get_myaddress.c
+@@ -33,4 +33,7 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <rpc/types.h>
+ #include <rpc/clnt.h>
+@@ -39,11 +42,17 @@
+ #include <stdio.h>
+ #include <unistd.h>
+-#include <libintl.h>
+ #include <net/if.h>
+-#include <ifaddrs.h>
+ #include <sys/ioctl.h>
+ /* Order of following two #includes reversed by roland@gnu */
+ #include <netinet/in.h>
+ #include <arpa/inet.h>
++
++libc_hidden_proto(ioctl)
++libc_hidden_proto(socket)
++libc_hidden_proto(close)
++libc_hidden_proto(perror)
++libc_hidden_proto(exit)
++#define RPC_CHOOSE_ADDRESS 1
++#include "rpc-if.h"
+ 
+ /*
+@@ -56,43 +65,4 @@
+ get_myaddress (struct sockaddr_in *addr)
+ {
+-  struct ifaddrs *ifa;
+-
+-  if (getifaddrs (&ifa) != 0)
+-    {
+-      perror ("get_myaddress: getifaddrs");
+-      exit (1);
+-    }
+-
+-  int loopback = 0;
+-  struct ifaddrs *run;
+-
+- again:
+-  run = ifa;
+-  while (run != NULL)
+-    {
+-      if ((run->ifa_flags & IFF_UP)
+-	  && run->ifa_addr != NULL
+-	  && run->ifa_addr->sa_family == AF_INET
+-	  && (!(run->ifa_flags & IFF_LOOPBACK)
+-	      || (loopback == 1 && (run->ifa_flags & IFF_LOOPBACK))))
+-	{
+-	  *addr = *((struct sockaddr_in *) run->ifa_addr);
+-	  addr->sin_port = htons (PMAPPORT);
+-	  goto out;
+-	}
+-
+-      run = run->ifa_next;
+-    }
+-
+-  if (loopback == 0)
+-    {
+-      loopback = 1;
+-      goto again;
+-    }
+- out:
+-  freeifaddrs (ifa);
+-
+-  /* The function is horribly specified.  It does not return any error
+-     if no interface is up.  Probably this won't happen (at least
+-     loopback is there) but still...  */
++  (void) rpc_choose_address (addr, 0, "get_myaddress");
+ }
+--- a/libc/inet/rpc/pmap_clnt.c
++++ b/libc/inet/rpc/pmap_clnt.c
+@@ -34,9 +34,10 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <unistd.h>
+-#include <libintl.h>
+ #include <net/if.h>
+-#include <ifaddrs.h>
+ #include <sys/ioctl.h>
+ #include <sys/socket.h>
+@@ -46,4 +47,18 @@
+ #include <rpc/pmap_prot.h>
+ #include <rpc/pmap_clnt.h>
++
++libc_hidden_proto(ioctl)
++libc_hidden_proto(socket)
++libc_hidden_proto(close)
++libc_hidden_proto(perror)
++libc_hidden_proto(exit)
++libc_hidden_proto(clnt_perror)
++libc_hidden_proto(clntudp_bufcreate)
++libc_hidden_proto(xdr_bool)
++libc_hidden_proto(xdr_pmap)
++libc_hidden_proto(pmap_set)
++libc_hidden_proto(pmap_unset)
++#define RPC_CHOOSE_ADDRESS 1
++#include "rpc-if.h"
+ 
+ /*
+@@ -55,41 +70,5 @@
+ __get_myaddress (struct sockaddr_in *addr)
+ {
+-  struct ifaddrs *ifa;
+-
+-  if (getifaddrs (&ifa) != 0)
+-    {
+-      perror ("get_myaddress: getifaddrs");
+-      exit (1);
+-    }
+-
+-  int loopback = 1;
+-  struct ifaddrs *run;
+-
+- again:
+-  run = ifa;
+-  while (run != NULL)
+-    {
+-      if ((run->ifa_flags & IFF_UP)
+-	  && run->ifa_addr != NULL
+-	  && run->ifa_addr->sa_family == AF_INET
+-	  && ((run->ifa_flags & IFF_LOOPBACK) || loopback == 0))
+-	{
+-	  *addr = *((struct sockaddr_in *) run->ifa_addr);
+-	  addr->sin_port = htons (PMAPPORT);
+-	  goto out;
+-	}
+-
+-      run = run->ifa_next;
+-    }
+-
+-  if (loopback == 1)
+-    {
+-      loopback = 0;
+-      goto again;
+-    }
+- out:
+-  freeifaddrs (ifa);
+-
+-  return run == NULL ? FALSE : TRUE;
++  return rpc_choose_address (addr, 1, "__get_myaddress");
+ }
+ 
+@@ -113,5 +92,5 @@
+   if (!__get_myaddress (&myaddress))
+     return FALSE;
+-  client = INTUSE(clntudp_bufcreate) (&myaddress, PMAPPROG, PMAPVERS,
++  client = clntudp_bufcreate (&myaddress, PMAPPROG, PMAPVERS,
+ 				      timeout, &socket, RPCSMALLMSGSIZE,
+ 				      RPCSMALLMSGSIZE);
+@@ -122,6 +101,6 @@
+   parms.pm_prot = protocol;
+   parms.pm_port = port;
+-  if (CLNT_CALL (client, PMAPPROC_SET, (xdrproc_t)INTUSE(xdr_pmap),
+-		 (caddr_t)&parms, (xdrproc_t)INTUSE(xdr_bool), (caddr_t)&rslt,
++  if (CLNT_CALL (client, PMAPPROC_SET, (xdrproc_t)xdr_pmap,
++		 (caddr_t)&parms, (xdrproc_t)xdr_bool, (caddr_t)&rslt,
+ 		 tottimeout) != RPC_SUCCESS)
+     {
+@@ -150,5 +129,5 @@
+   if (!__get_myaddress (&myaddress))
+     return FALSE;
+-  client = INTUSE(clntudp_bufcreate) (&myaddress, PMAPPROG, PMAPVERS,
++  client = clntudp_bufcreate (&myaddress, PMAPPROG, PMAPVERS,
+ 				      timeout, &socket, RPCSMALLMSGSIZE,
+ 				      RPCSMALLMSGSIZE);
+@@ -158,6 +137,6 @@
+   parms.pm_vers = version;
+   parms.pm_port = parms.pm_prot = 0;
+-  CLNT_CALL (client, PMAPPROC_UNSET, (xdrproc_t)INTUSE(xdr_pmap),
+-	     (caddr_t)&parms, (xdrproc_t)INTUSE(xdr_bool), (caddr_t)&rslt,
++  CLNT_CALL (client, PMAPPROC_UNSET, (xdrproc_t)xdr_pmap,
++	     (caddr_t)&parms, (xdrproc_t)xdr_bool, (caddr_t)&rslt,
+ 	     tottimeout);
+   CLNT_DESTROY (client);
+--- a/libc/inet/rpc/pmap_rmt.c
++++ b/libc/inet/rpc/pmap_rmt.c
+@@ -34,7 +34,9 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <unistd.h>
+ #include <string.h>
+-#include <libintl.h>
+ #include <rpc/rpc.h>
+ #include <rpc/pmap_prot.h>
+@@ -48,10 +50,33 @@
+ #include <sys/param.h>		/* Ultrix needs before net/if --roland@gnu */
+ #include <net/if.h>
+-#include <ifaddrs.h>
+ #include <sys/ioctl.h>
+ #include <arpa/inet.h>
++
++libc_hidden_proto(memset)
++libc_hidden_proto(ioctl)
++libc_hidden_proto(perror)
++libc_hidden_proto(socket)
++libc_hidden_proto(close)
++libc_hidden_proto(authunix_create_default)
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_callmsg)
++libc_hidden_proto(xdr_replymsg)
++libc_hidden_proto(xdr_reference)
++libc_hidden_proto(xdr_u_long)
++libc_hidden_proto(xdr_void)
++libc_hidden_proto(xdr_rmtcallres)
++libc_hidden_proto(xdr_rmtcall_args)
++libc_hidden_proto(inet_makeaddr)
++libc_hidden_proto(inet_netof)
++libc_hidden_proto(clntudp_create)
++libc_hidden_proto(setsockopt)
++libc_hidden_proto(recvfrom)
++libc_hidden_proto(sendto)
++libc_hidden_proto(poll)
++libc_hidden_proto(fprintf)
++#include "rpc-if.h"
+ #define MAX_BROADCAST_SIZE 1400
+ 
+-extern u_long _create_xid (void);
++extern u_long _create_xid (void) attribute_hidden;
+ 
+ static const struct timeval timeout = {3, 0};
+@@ -80,5 +105,5 @@
+ 
+   addr->sin_port = htons (PMAPPORT);
+-  client = INTUSE(clntudp_create) (addr, PMAPPROG, PMAPVERS, timeout, &socket);
++  client = clntudp_create (addr, PMAPPROG, PMAPVERS, timeout, &socket);
+   if (client != (CLIENT *) NULL)
+     {
+@@ -92,6 +117,6 @@
+       r.xdr_results = xdrres;
+       stat = CLNT_CALL (client, PMAPPROC_CALLIT,
+-			(xdrproc_t)INTUSE(xdr_rmtcall_args),
+-			(caddr_t)&a, (xdrproc_t)INTUSE(xdr_rmtcallres),
++			(xdrproc_t)xdr_rmtcall_args,
++			(caddr_t)&a, (xdrproc_t)xdr_rmtcallres,
+ 			(caddr_t)&r, tout);
+       CLNT_DESTROY (client);
+@@ -101,5 +126,5 @@
+       stat = RPC_FAILED;
+     }
+-  /* (void)__close(socket); CLNT_DESTROY already closed it */
++  /* (void)close(socket); CLNT_DESTROY already closed it */
+   addr->sin_port = 0;
+   return stat;
+@@ -116,11 +141,11 @@
+   u_int lenposition, argposition, position;
+ 
+-  if (INTUSE(xdr_u_long) (xdrs, &(cap->prog)) &&
+-      INTUSE(xdr_u_long) (xdrs, &(cap->vers)) &&
+-      INTUSE(xdr_u_long) (xdrs, &(cap->proc)))
++  if (xdr_u_long (xdrs, &(cap->prog)) &&
++      xdr_u_long (xdrs, &(cap->vers)) &&
++      xdr_u_long (xdrs, &(cap->proc)))
+     {
+       u_long dummy_arglen = 0;
+       lenposition = XDR_GETPOS (xdrs);
+-      if (!INTUSE(xdr_u_long) (xdrs, &dummy_arglen))
++      if (!xdr_u_long (xdrs, &dummy_arglen))
+ 	return FALSE;
+       argposition = XDR_GETPOS (xdrs);
+@@ -130,5 +155,5 @@
+       cap->arglen = (u_long) position - (u_long) argposition;
+       XDR_SETPOS (xdrs, lenposition);
+-      if (!INTUSE(xdr_u_long) (xdrs, &(cap->arglen)))
++      if (!xdr_u_long (xdrs, &(cap->arglen)))
+ 	return FALSE;
+       XDR_SETPOS (xdrs, position);
+@@ -137,5 +162,5 @@
+   return FALSE;
+ }
+-INTDEF(xdr_rmtcall_args)
++libc_hidden_def (xdr_rmtcall_args)
+ 
+ /*
+@@ -151,7 +176,7 @@
+ 
+   port_ptr = (caddr_t) crp->port_ptr;
+-  if (INTUSE(xdr_reference) (xdrs, &port_ptr, sizeof (u_long),
+-			     (xdrproc_t) INTUSE(xdr_u_long))
+-      && INTUSE(xdr_u_long) (xdrs, &crp->resultslen))
++  if (xdr_reference (xdrs, &port_ptr, sizeof (u_long),
++			     (xdrproc_t) xdr_u_long)
++      && xdr_u_long (xdrs, &crp->resultslen))
+     {
+       crp->port_ptr = (u_long *) port_ptr;
+@@ -160,5 +185,5 @@
+   return FALSE;
+ }
+-INTDEF(xdr_rmtcallres)
++libc_hidden_def (xdr_rmtcallres)
+ 
+ 
+@@ -171,31 +196,32 @@
+ static int
+ internal_function
+-getbroadcastnets (struct in_addr *addrs, int naddrs)
++getbroadcastnets (struct in_addr *addrs, int naddrs, int fd, char *scratch)
+ {
+-  struct ifaddrs *ifa;
+-
+-  if (getifaddrs (&ifa) != 0)
+-    {
+-      perror ("broadcast: getifaddrs");
+-      return 0;
+-    }
+-
+-  int i = 0;
+-  struct ifaddrs *run = ifa;
+-  while (run != NULL && i < naddrs)
+-    {
+-      if ((run->ifa_flags & IFF_BROADCAST) != 0
+-	  && (run->ifa_flags & IFF_UP) != 0
+-	  && run->ifa_addr != NULL
+-	  && run->ifa_addr->sa_family == AF_INET)
+-	/* Copy the broadcast address.  */
+-	addrs[i++] = ((struct sockaddr_in *) run->ifa_broadaddr)->sin_addr;
+-
+-      run = run->ifa_next;
+-    }
+-
+-  freeifaddrs (ifa);
+-
+-  return i;
++  struct ifreq *rows = (struct ifreq *) scratch;
++  int count = rpc_interfaces (fd, rows, UDPMSGSIZE);
++  int used = 0;
++  if (count < 0)
++    perror ("broadcast: interface list");
++  for (int i = 0; i < count && used < naddrs; ++i)
++    {
++      int flags = rpc_flags (fd, &rows[i]);
++      if (flags < 0)
++        {
++          perror ("broadcast: interface flags");
++          continue;
++        }
++      if (!(flags & IFF_UP) || !(flags & IFF_BROADCAST)
++          || rows[i].ifr_addr.sa_family != AF_INET)
++        continue;
++      struct ifreq query = rows[i];
++      if (ioctl (fd, SIOCGIFBRDADDR, &query) == 0)
++        addrs[used++] = ((struct sockaddr_in *) &query.ifr_broadaddr)->sin_addr;
++      else
++        {
++          struct sockaddr_in *host = (struct sockaddr_in *) &rows[i].ifr_addr;
++          addrs[used++] = inet_makeaddr (inet_netof (host->sin_addr), INADDR_ANY);
++        }
++    }
++  return used;
+ }
+ 
+@@ -213,5 +239,5 @@
+ {
+   enum clnt_stat stat = RPC_FAILED;
+-  AUTH *unix_auth = INTUSE(authunix_create_default) ();
++  AUTH *unix_auth = authunix_create_default ();
+   XDR xdr_stream;
+   XDR *xdrs = &xdr_stream;
+@@ -232,5 +258,5 @@
+   struct rmtcallres r;
+   struct rpc_msg msg;
+-  char outbuf[MAX_BROADCAST_SIZE], inbuf[UDPMSGSIZE];
++  char outbuf[MAX_BROADCAST_SIZE], inbuf[UDPMSGSIZE] __attribute__ ((aligned (__alignof__ (struct ifreq))));
+ 
+   /*
+@@ -238,5 +264,5 @@
+    * preserialize the arguments into a send buffer.
+    */
+-  if ((sock = __socket (AF_INET, SOCK_DGRAM, IPPROTO_UDP)) < 0)
++  if ((sock = socket (AF_INET, SOCK_DGRAM, IPPROTO_UDP)) < 0)
+     {
+       perror (_("Cannot create socket for broadcast rpc"));
+@@ -245,5 +271,5 @@
+     }
+ #ifdef SO_BROADCAST
+-  if (__setsockopt (sock, SOL_SOCKET, SO_BROADCAST, &on, sizeof (on)) < 0)
++  if (setsockopt (sock, SOL_SOCKET, SO_BROADCAST, &on, sizeof (on)) < 0)
+     {
+       perror (_("Cannot set socket option SO_BROADCAST"));
+@@ -254,6 +280,6 @@
+   fd.fd = sock;
+   fd.events = POLLIN;
+-  nets = getbroadcastnets (addrs, sizeof (addrs) / sizeof (addrs[0]));
+-  __bzero ((char *) &baddr, sizeof (baddr));
++  nets = getbroadcastnets (addrs, sizeof (addrs) / sizeof (addrs[0]), sock, inbuf);
++  memset ((char *) &baddr, 0, sizeof (baddr));
+   baddr.sin_family = AF_INET;
+   baddr.sin_port = htons (PMAPPORT);
+@@ -277,7 +303,7 @@
+   r.xdr_results = xresults;
+   r.results_ptr = resultsp;
+-  INTUSE(xdrmem_create) (xdrs, outbuf, MAX_BROADCAST_SIZE, XDR_ENCODE);
+-  if ((!INTUSE(xdr_callmsg) (xdrs, &msg))
+-      || (!INTUSE(xdr_rmtcall_args) (xdrs, &a)))
++  xdrmem_create (xdrs, outbuf, MAX_BROADCAST_SIZE, XDR_ENCODE);
++  if ((!xdr_callmsg (xdrs, &msg))
++      || (!xdr_rmtcall_args (xdrs, &a)))
+     {
+       stat = RPC_CANTENCODEARGS;
+@@ -295,5 +321,5 @@
+ 	{
+ 	  baddr.sin_addr = addrs[i];
+-	  if (__sendto (sock, outbuf, outlen, 0,
++	  if (sendto (sock, outbuf, outlen, 0,
+ 			(struct sockaddr *) &baddr,
+ 			sizeof (struct sockaddr)) != outlen)
+@@ -312,7 +338,7 @@
+       msg.acpted_rply.ar_verf = _null_auth;
+       msg.acpted_rply.ar_results.where = (caddr_t) & r;
+-      msg.acpted_rply.ar_results.proc = (xdrproc_t) INTUSE(xdr_rmtcallres);
++      msg.acpted_rply.ar_results.proc = (xdrproc_t) xdr_rmtcallres;
+       milliseconds = t.tv_sec * 1000 + t.tv_usec / 1000;
+-      switch (__poll(&fd, 1, milliseconds))
++      switch (poll(&fd, 1, milliseconds))
+ 	{
+ 
+@@ -331,5 +357,5 @@
+     try_again:
+       fromlen = sizeof (struct sockaddr);
+-      inlen = __recvfrom (sock, inbuf, UDPMSGSIZE, 0,
++      inlen = recvfrom (sock, inbuf, UDPMSGSIZE, 0,
+ 			  (struct sockaddr *) &raddr, &fromlen);
+       if (inlen < 0)
+@@ -347,6 +373,6 @@
+        * If so, decode the results.
+        */
+-      INTUSE(xdrmem_create) (xdrs, inbuf, (u_int) inlen, XDR_DECODE);
+-      if (INTUSE(xdr_replymsg) (xdrs, &msg))
++      xdrmem_create (xdrs, inbuf, (u_int) inlen, XDR_DECODE);
++      if (xdr_replymsg (xdrs, &msg))
+ 	{
+ 	  if (((u_int32_t) msg.rm_xid == (u_int32_t) xid) &&
+@@ -369,6 +395,6 @@
+ 	}
+       xdrs->x_op = XDR_FREE;
+-      msg.acpted_rply.ar_results.proc = (xdrproc_t)INTUSE(xdr_void);
+-      (void) INTUSE(xdr_replymsg) (xdrs, &msg);
++      msg.acpted_rply.ar_results.proc = (xdrproc_t)xdr_void;
++      (void) xdr_replymsg (xdrs, &msg);
+       (void) (*xresults) (xdrs, resultsp);
+       xdr_destroy (xdrs);
+@@ -384,5 +410,5 @@
+     }
+ done_broad:
+-  (void) __close (sock);
++  (void) close (sock);
+   AUTH_DESTROY (unix_auth);
+   return stat;
+--- a/libc/inet/rpc/svc.c
++++ b/libc/inet/rpc/svc.c
+@@ -36,13 +36,38 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <errno.h>
+ #include <unistd.h>
+-#include <rpc/rpc.h>
++#include "rpc_private.h"
+ #include <rpc/svc.h>
+ #include <rpc/pmap_clnt.h>
+ #include <sys/poll.h>
+ 
+-#ifdef _RPC_THREAD_SAFE_
+-#define xports RPC_THREAD_VARIABLE(svc_xports_s)
++libc_hidden_proto(ffs)
++libc_hidden_proto(pmap_set)
++libc_hidden_proto(pmap_unset)
++libc_hidden_proto(_authenticate)
++libc_hidden_proto(_rpc_dtablesize)
++libc_hidden_proto(__rpc_thread_svc_pollfd)
++libc_hidden_proto(__rpc_thread_svc_max_pollfd)
++libc_hidden_proto(__rpc_thread_svc_fdset)
++libc_hidden_proto(xprt_register)
++libc_hidden_proto(xprt_unregister)
++libc_hidden_proto(svc_register)
++libc_hidden_proto(svc_unregister)
++libc_hidden_proto(svc_sendreply)
++libc_hidden_proto(svcerr_decode)
++libc_hidden_proto(svcerr_auth)
++libc_hidden_proto(svcerr_noprog)
++libc_hidden_proto(svcerr_progvers)
++libc_hidden_proto(svc_getreq_common)
++libc_hidden_proto(svc_getreqset)
++libc_hidden_proto(svc_getreq)
++libc_hidden_proto(svc_getreq_poll)
++
++#ifdef __UCLIBC_HAS_THREADS__
++#define xports (*(SVCXPRT ***)&RPC_THREAD_VARIABLE(svc_xports_s))
+ #else
+ static SVCXPRT **xports;
+@@ -63,6 +88,6 @@
+   bool_t sc_mapped;
+ };
+-#ifdef _RPC_THREAD_SAFE_
+-#define svc_head RPC_THREAD_VARIABLE(svc_head_s)
++#ifdef __UCLIBC_HAS_THREADS__
++#define svc_head (*(struct svc_callout **)&RPC_THREAD_VARIABLE(svc_head_s))
+ #else
+ static struct svc_callout *svc_head;
+@@ -81,5 +106,5 @@
+     {
+       xports = (SVCXPRT **) malloc (_rpc_dtablesize () * sizeof (SVCXPRT *));
+-      if (xports == NULL) /* Don´t add handle */
++      if (xports == NULL) /* Do not add handle */
+ 	return;
+     }
+@@ -254,5 +279,5 @@
+   return SVC_REPLY (xprt, &rply);
+ }
+-INTDEF (svc_sendreply)
++libc_hidden_def (svc_sendreply)
+ 
+ /* No procedure error reply */
+@@ -281,5 +306,5 @@
+   SVC_REPLY (xprt, &rply);
+ }
+-INTDEF (svcerr_decode)
++libc_hidden_def (svcerr_decode)
+ 
+ /* Some system error */
+@@ -373,13 +398,13 @@
+   FD_ZERO (&readfds);
+   readfds.fds_bits[0] = rdfds;
+-  INTUSE(svc_getreqset) (&readfds);
+-}
+-INTDEF (svc_getreq)
++  svc_getreqset (&readfds);
++}
++libc_hidden_def (svc_getreq)
+ 
+ void
+ svc_getreqset (fd_set *readfds)
+ {
+-  register fd_mask mask;
+-  register fd_mask *maskp;
++  register unsigned int mask;
++  register unsigned int *maskp;
+   register int setsize;
+   register int sock;
+@@ -389,10 +414,10 @@
+   if (setsize > FD_SETSIZE)
+     setsize = FD_SETSIZE;
+-  maskp = readfds->fds_bits;
+-  for (sock = 0; sock < setsize; sock += NFDBITS)
+-    for (mask = *maskp++; (bit = ffsl (mask)); mask ^= (1L << (bit - 1)))
+-      INTUSE(svc_getreq_common) (sock + bit - 1);
+-}
+-INTDEF (svc_getreqset)
++  maskp = (unsigned int *) readfds->fds_bits;
++  for (sock = 0; sock < setsize; sock += (8 * sizeof (mask)))
++    for (mask = *maskp++; (bit = ffs (mask)); mask ^= (1UL << (bit - 1)))
++      svc_getreq_common (sock + bit - 1);
++}
++libc_hidden_def (svc_getreqset)
+ 
+ void
+@@ -413,5 +438,5 @@
+ 	    xprt_unregister (xports[p->fd]);
+ 	  else
+-	    INTUSE(svc_getreq_common) (p->fd);
++	    svc_getreq_common (p->fd);
+ 
+ 	  if (++fds_found >= pollretval)
+@@ -420,5 +445,5 @@
+     }
+ }
+-INTDEF (svc_getreq_poll)
++libc_hidden_def (svc_getreq_poll)
+ 
+ 
+@@ -466,5 +491,5 @@
+ 	      r.rq_xprt->xp_verf.oa_length = 0;
+ 	    }
+-	  else if ((why = INTUSE(_authenticate) (&r, &msg)) != AUTH_OK)
++	  else if ((why = _authenticate (&r, &msg)) != AUTH_OK)
+ 	    {
+ 	      svcerr_auth (xprt, why);
+@@ -512,7 +537,7 @@
+   while (stat == XPRT_MOREREQS);
+ }
+-INTDEF (svc_getreq_common)
+-
+-#ifdef _RPC_THREAD_SAFE_
++libc_hidden_def (svc_getreq_common)
++
++#ifdef __UCLIBC_HAS_THREADS__
+ 
+ void
+@@ -525,3 +550,3 @@
+ }
+ 
+-#endif /* _RPC_THREAD_SAFE_ */
++#endif /* __UCLIBC_HAS_THREADS__ */
+--- a/libc/inet/rpc/svc_authux.c
++++ b/libc/inet/rpc/svc_authux.c
+@@ -37,8 +37,17 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <rpc/rpc.h>
+ #include <rpc/svc.h>
++
++libc_hidden_proto(memcpy)
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_authunix_parms)
++extern enum auth_stat _svcauth_unix (struct svc_req *, struct rpc_msg *) attribute_hidden;
++extern enum auth_stat _svcauth_short (struct svc_req *, struct rpc_msg *) attribute_hidden;
+ 
+ /*
+@@ -68,5 +77,5 @@
+   aup->aup_gids = area->area_gids;
+   auth_len = (u_int) msg->rm_call.cb_cred.oa_length;
+-  INTUSE(xdrmem_create) (&xdrs, msg->rm_call.cb_cred.oa_base, auth_len,
++  xdrmem_create (&xdrs, msg->rm_call.cb_cred.oa_base, auth_len,
+ 			 XDR_DECODE);
+   buf = XDR_INLINE (&xdrs, auth_len);
+@@ -107,8 +116,8 @@
+ 	}
+     }
+-  else if (!INTUSE(xdr_authunix_parms) (&xdrs, aup))
++  else if (!xdr_authunix_parms (&xdrs, aup))
+     {
+       xdrs.x_op = XDR_FREE;
+-      (void) INTUSE(xdr_authunix_parms) (&xdrs, aup);
++      (void) xdr_authunix_parms (&xdrs, aup);
+       stat = AUTH_BADCRED;
+       goto done;
+--- a/libc/inet/rpc/svc_run.c
++++ b/libc/inet/rpc/svc_run.c
+@@ -32,9 +32,17 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <errno.h>
+ #include <unistd.h>
+-#include <libintl.h>
+ #include <sys/poll.h>
+ #include <rpc/rpc.h>
++
++libc_hidden_proto(perror)
++libc_hidden_proto(svc_getreq_poll)
++libc_hidden_proto(poll)
++libc_hidden_proto(__rpc_thread_svc_pollfd)
++libc_hidden_proto(__rpc_thread_svc_max_pollfd)
+ 
+ /* This function can be used as a signal handler to terminate the
+@@ -83,5 +91,5 @@
+ 	}
+ 
+-      switch (i = __poll (my_pollfd, max_pollfd, -1))
++      switch (i = poll (my_pollfd, max_pollfd, -1))
+ 	{
+ 	case -1:
+@@ -93,5 +101,5 @@
+ 	  continue;
+ 	default:
+-	  INTUSE(svc_getreq_poll) (my_pollfd, i);
++	  svc_getreq_poll (my_pollfd, i);
+ 	  continue;
+ 	}
+--- a/libc/inet/rpc/svc_simple.c
++++ b/libc/inet/rpc/svc_simple.c
+@@ -33,17 +33,28 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <string.h>
+-#include <libintl.h>
+ #include <unistd.h>
+-#include <rpc/rpc.h>
++#include "rpc_private.h"
+ #include <rpc/pmap_clnt.h>
+ #include <sys/socket.h>
+ #include <netdb.h>
+ 
+-#ifdef USE_IN_LIBIO
+-# include <wchar.h>
+-# include <libio/iolibio.h>
+-#endif
++libc_hidden_proto(strdup)
++libc_hidden_proto(memset)
++libc_hidden_proto(asprintf)
++libc_hidden_proto(fputs)
++libc_hidden_proto(write)
++libc_hidden_proto(exit)
++libc_hidden_proto(svc_sendreply)
++libc_hidden_proto(svc_register)
++libc_hidden_proto(svcerr_decode)
++libc_hidden_proto(svcudp_create)
++libc_hidden_proto(pmap_unset)
++libc_hidden_proto(xdr_void)
++
+ 
+ struct proglst_
+@@ -55,6 +66,6 @@
+     struct proglst_ *p_nxt;
+   };
+-#ifdef _RPC_THREAD_SAFE_
+-#define proglst RPC_THREAD_VARIABLE(svcsimple_proglst_s)
++#ifdef __UCLIBC_HAS_THREADS__
++#define proglst (*(struct proglst_ **)&RPC_THREAD_VARIABLE(svcsimple_proglst_s))
+ #else
+ static struct proglst_ *proglst;
+@@ -63,6 +74,6 @@
+ 
+ static void universal (struct svc_req *rqstp, SVCXPRT *transp_s);
+-#ifdef _RPC_THREAD_SAFE_
+-#define transp RPC_THREAD_VARIABLE(svcsimple_transp_s)
++#ifdef __UCLIBC_HAS_THREADS__
++#define transp (*(SVCXPRT **)&RPC_THREAD_VARIABLE(svcsimple_transp_s))
+ #else
+ static SVCXPRT *transp;
+@@ -79,5 +90,5 @@
+     {
+ 
+-      if (__asprintf (&buf, _("can't reassign procedure number %ld\n"),
++      if (asprintf (&buf, _("can't reassign procedure number %ld\n"),
+ 		      NULLPROC) < 0)
+ 	buf = NULL;
+@@ -86,5 +97,5 @@
+   if (transp == 0)
+     {
+-      transp = INTUSE(svcudp_create) (RPC_ANYSOCK);
++      transp = svcudp_create (RPC_ANYSOCK);
+       if (transp == NULL)
+ 	{
+@@ -97,5 +108,5 @@
+ 		     universal, IPPROTO_UDP))
+     {
+-      if (__asprintf (&buf, _("couldn't register prog %ld vers %ld\n"),
++      if (asprintf (&buf, _("couldn't register prog %ld vers %ld\n"),
+ 		      prognum, versnum) < 0)
+ 	buf = NULL;
+@@ -120,5 +131,5 @@
+   if (buf == NULL)
+     return -1;
+-  (void) __fxprintf (NULL, "%s", buf);
++  (void) fputs (buf, stderr);
+   free (buf);
+   return -1;
+@@ -139,8 +150,8 @@
+   if (rqstp->rq_proc == NULLPROC)
+     {
+-      if (INTUSE(svc_sendreply) (transp_l, (xdrproc_t)INTUSE(xdr_void),
++      if (svc_sendreply (transp_l, (xdrproc_t)xdr_void,
+ 				 (char *) NULL) == FALSE)
+ 	{
+-	  __write (STDERR_FILENO, "xxx\n", 4);
++	  write (STDERR_FILENO, "xxx\n", 4);
+ 	  exit (1);
+ 	}
+@@ -153,17 +164,17 @@
+       {
+ 	/* decode arguments into a CLEAN buffer */
+-	__bzero (xdrbuf, sizeof (xdrbuf));	/* required ! */
++	memset (xdrbuf, 0, sizeof (xdrbuf));	/* required ! */
+ 	if (!svc_getargs (transp_l, pl->p_inproc, xdrbuf))
+ 	  {
+-	    INTUSE(svcerr_decode) (transp_l);
++	    svcerr_decode (transp_l);
+ 	    return;
+ 	  }
+ 	outdata = (*(pl->p_progname)) (xdrbuf);
+-	if (outdata == NULL && pl->p_outproc != (xdrproc_t)INTUSE(xdr_void))
++	if (outdata == NULL && pl->p_outproc != (xdrproc_t)xdr_void)
+ 	  /* there was an error */
+ 	  return;
+-	if (!INTUSE(svc_sendreply) (transp_l, pl->p_outproc, outdata))
++	if (!svc_sendreply (transp_l, pl->p_outproc, outdata))
+ 	  {
+-	    if (__asprintf (&buf, _("trouble replying to prog %d\n"),
++	    if (asprintf (&buf, _("trouble replying to prog %d\n"),
+ 			    pl->p_prognum) < 0)
+ 	      buf = NULL;
+@@ -174,10 +185,10 @@
+ 	return;
+       }
+-  if (__asprintf (&buf, _("never registered prog %d\n"), prog) < 0)
++  if (asprintf (&buf, _("never registered prog %d\n"), prog) < 0)
+     buf = NULL;
+  err_out2:
+   if (buf == NULL)
+     exit (1);
+-  __fxprintf (NULL, "%s", buf);
++  fputs (buf, stderr);
+   free (buf);
+   exit (1);
+--- a/libc/inet/rpc/svc_udp.c
++++ b/libc/inet/rpc/svc_udp.c
+@@ -34,4 +34,7 @@
+  */
+ 
++/* Adapted for MIPS uClibc on 29 December 2026. */
++#define __FORCE_GLIBC
++#include <features.h>
+ #include <stdio.h>
+ #include <unistd.h>
+@@ -40,5 +43,4 @@
+ #include <sys/socket.h>
+ #include <errno.h>
+-#include <libintl.h>
+ 
+ #ifdef IP_PKTINFO
+@@ -46,8 +48,29 @@
+ #endif
+ 
+-#ifdef USE_IN_LIBIO
+-# include <wchar.h>
+-# include <libio/iolibio.h>
+-#endif
++libc_hidden_proto(memcmp)
++libc_hidden_proto(memcpy)
++libc_hidden_proto(memset)
++libc_hidden_proto(perror)
++libc_hidden_proto(socket)
++libc_hidden_proto(close)
++libc_hidden_proto(xprt_register)
++libc_hidden_proto(xprt_unregister)
++libc_hidden_proto(xdrmem_create)
++libc_hidden_proto(xdr_callmsg)
++libc_hidden_proto(xdr_replymsg)
++libc_hidden_proto(getsockname)
++libc_hidden_proto(setsockopt)
++libc_hidden_proto(bind)
++libc_hidden_proto(bindresvport)
++libc_hidden_proto(recvfrom)
++libc_hidden_proto(sendto)
++libc_hidden_proto(recvmsg)
++libc_hidden_proto(sendmsg)
++libc_hidden_proto(fputs)
++libc_hidden_proto(fprintf)
++libc_hidden_proto(svcudp_bufcreate)
++libc_hidden_proto(svcudp_create)
++libc_hidden_proto(__cmsg_nxthdr)
++
+ 
+ #define rpc_buffer(xprt) ((xprt)->xp_p1)
+@@ -118,5 +141,5 @@
+   if (sock == RPC_ANYSOCK)
+     {
+-      if ((sock = __socket (AF_INET, SOCK_DGRAM, IPPROTO_UDP)) < 0)
++      if ((sock = socket (AF_INET, SOCK_DGRAM, IPPROTO_UDP)) < 0)
+ 	{
+ 	  perror (_("svcudp_create: socket creation problem"));
+@@ -125,16 +148,16 @@
+       madesock = TRUE;
+     }
+-  __bzero ((char *) &addr, sizeof (addr));
++  memset ((char *) &addr, 0, sizeof (addr));
+   addr.sin_family = AF_INET;
+   if (bindresvport (sock, &addr))
+     {
+       addr.sin_port = 0;
+-      (void) __bind (sock, (struct sockaddr *) &addr, len);
+-    }
+-  if (__getsockname (sock, (struct sockaddr *) &addr, &len) != 0)
++      (void) bind (sock, (struct sockaddr *) &addr, len);
++    }
++  if (getsockname (sock, (struct sockaddr *) &addr, &len) != 0)
+     {
+       perror (_("svcudp_create - cannot getsockname"));
+       if (madesock)
+-	(void) __close (sock);
++	(void) close (sock);
+       return (SVCXPRT *) NULL;
+     }
+@@ -144,6 +167,5 @@
+   if (xprt == NULL || su == NULL || buf == NULL)
+     {
+-      (void) __fxprintf (NULL, "%s: %s",
+-			 "svcudp_create",  _("out of memory\n"));
++      (void) fputs (_("svcudp_create: out of memory\n"), stderr);
+       mem_free (xprt, sizeof (SVCXPRT));
+       mem_free (su, sizeof (*su));
+@@ -153,5 +175,5 @@
+   su->su_iosz = ((MAX (sendsz, recvsz) + 3) / 4) * 4;
+   rpc_buffer (xprt) = buf;
+-  INTUSE(xdrmem_create) (&(su->su_xdrs), rpc_buffer (xprt), su->su_iosz,
++  xdrmem_create (&(su->su_xdrs), rpc_buffer (xprt), su->su_iosz,
+ 			 XDR_DECODE);
+   su->su_cache = NULL;
+@@ -167,10 +189,9 @@
+       > sizeof (xprt->xp_pad))
+     {
+-      (void) __fxprintf (NULL,"%s", _("\
+-svcudp_create: xp_pad is too small for IP_PKTINFO\n"));
++      (void) fputs (_("svcudp_create: xp_pad is too small for IP_PKTINFO\n"), stderr);
+       return NULL;
+     }
+   pad = 1;
+-  if (__setsockopt (sock, SOL_IP, IP_PKTINFO, (void *) &pad,
++  if (setsockopt (sock, SOL_IP, IP_PKTINFO, (void *) &pad,
+ 		    sizeof (pad)) == 0)
+     /* Set the padding to all 1s. */
+@@ -185,5 +206,5 @@
+   return xprt;
+ }
+-INTDEF (svcudp_bufcreate)
++libc_hidden_def (svcudp_bufcreate)
+ 
+ SVCXPRT *
+@@ -191,7 +212,7 @@
+      int sock;
+ {
+-  return INTUSE(svcudp_bufcreate) (sock, UDPMSGSIZE, UDPMSGSIZE);
+-}
+-INTDEF (svcudp_create)
++  return svcudp_bufcreate (sock, UDPMSGSIZE, UDPMSGSIZE);
++}
++libc_hidden_def (svcudp_create)
+ 
+ static enum xprt_stat
+@@ -241,5 +262,5 @@
+       mesgp->msg_controllen = sizeof(xprt->xp_pad)
+ 			      - sizeof (struct iovec) - sizeof (struct msghdr);
+-      rlen = __recvmsg (xprt->xp_sock, mesgp, 0);
++      rlen = recvmsg (xprt->xp_sock, mesgp, 0);
+       if (rlen >= 0)
+ 	{
+@@ -269,5 +290,5 @@
+   else
+ #endif
+-    rlen = __recvfrom (xprt->xp_sock, rpc_buffer (xprt),
++    rlen = recvfrom (xprt->xp_sock, rpc_buffer (xprt),
+ 		       (int) su->su_iosz, 0,
+ 		       (struct sockaddr *) &(xprt->xp_raddr), &len);
+@@ -279,5 +300,5 @@
+   xdrs->x_op = XDR_DECODE;
+   XDR_SETPOS (xdrs, 0);
+-  if (!INTUSE(xdr_callmsg) (xdrs, msg))
++  if (!xdr_callmsg (xdrs, msg))
+     return FALSE;
+   su->su_xid = msg->rm_xid;
+@@ -291,9 +312,9 @@
+ 	      iovp->iov_base = reply;
+ 	      iovp->iov_len = replylen;
+-	      (void) __sendmsg (xprt->xp_sock, mesgp, 0);
++	      (void) sendmsg (xprt->xp_sock, mesgp, 0);
+ 	    }
+ 	  else
+ #endif
+-	    (void) __sendto (xprt->xp_sock, reply, (int) replylen, 0,
++	    (void) sendto (xprt->xp_sock, reply, (int) replylen, 0,
+ 			     (struct sockaddr *) &xprt->xp_raddr, len);
+ 	  return TRUE;
+@@ -320,5 +341,5 @@
+   XDR_SETPOS (xdrs, 0);
+   msg->rm_xid = su->su_xid;
+-  if (INTUSE(xdr_replymsg) (xdrs, msg))
++  if (xdr_replymsg (xdrs, msg))
+     {
+       slen = (int) XDR_GETPOS (xdrs);
+@@ -330,9 +351,9 @@
+ 	  iovp->iov_base = rpc_buffer (xprt);
+ 	  iovp->iov_len = slen;
+-	  sent = __sendmsg (xprt->xp_sock, mesgp, 0);
++	  sent = sendmsg (xprt->xp_sock, mesgp, 0);
+ 	}
+       else
+ #endif
+-	sent = __sendto (xprt->xp_sock, rpc_buffer (xprt), slen, 0,
++	sent = sendto (xprt->xp_sock, rpc_buffer (xprt), slen, 0,
+ 			 (struct sockaddr *) &(xprt->xp_raddr),
+ 			 xprt->xp_addrlen);
+@@ -378,5 +399,5 @@
+ 
+   xprt_unregister (xprt);
+-  (void) __close (xprt->xp_sock);
++  (void) close (xprt->xp_sock);
+   XDR_DESTROY (&(su->su_xdrs));
+   mem_free (rpc_buffer (xprt), su->su_iosz);
+@@ -397,5 +418,5 @@
+ 
+ #define CACHE_PERROR(msg)	\
+-	(void) __fxprintf(NULL, "%s\n", msg)
++	(void) fprintf (stderr, "%s\n", msg)
+ 
+ #define ALLOC(type, size)	\
+@@ -554,5 +575,5 @@
+   victim->cache_reply = rpc_buffer (xprt);
+   rpc_buffer (xprt) = newbuf;
+-  INTUSE(xdrmem_create) (&(su->su_xdrs), rpc_buffer (xprt), su->su_iosz,
++  xdrmem_create (&(su->su_xdrs), rpc_buffer (xprt), su->su_iosz,
+ 			 XDR_ENCODE);
+   victim->cache_xid = su->su_xid;

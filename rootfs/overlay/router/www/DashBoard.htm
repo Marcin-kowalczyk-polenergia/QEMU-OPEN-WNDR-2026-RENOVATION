@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Home</title>
+<link href="css/worktree.css" rel="stylesheet">
+<script defer src="worktree.js"></script>
+<script defer src="live.js"></script>
+</head>
+<body class="wndr-dashboard">
+<table class="wndr-tiles" cellpadding="0" cellspacing="0">
+<tr><td class="wndr-tile" id="Internet" data-wndr-action="page:BAS_ether.htm" tabindex="0" role="link">
+<div class="wndr-tile-top"><img id="Internet_head" class="wndr-tile-warning" alt="Status warning" src="img/alert.svg"><div class="wndr-tile-art"><img src="img/internet.png" width="78" height="80" alt="" style="object-fit:contain"></div><strong class="wndr-tile-title">Internet</strong></div>
+<div id="Internet_bottom" class="wndr-tile-status wndr-tile-warning"><span id="Internet-status">UNKNOWN</span></div>
+</td><td class="wndr-tile" id="Wireless">
+<div class="wndr-tile-top"><div class="wndr-tile-art"><img src="img/radio.svg" width="93" height="80" alt="" style="object-fit:contain"></div><strong class="wndr-tile-title">Wireless</strong></div>
+<div id="Wireless_bottom" class="wndr-tile-status wndr-tile-off" title="Wireless deliberately disabled; no radio hardware in this build."><span>OFF</span></div>
+</td><td class="wndr-tile" id="AttachedDevices" data-wndr-action="page:DEV_device2.htm" tabindex="0" role="link">
+<div class="wndr-tile-top"><div class="wndr-tile-art"><img src="img/clients.png" width="135" height="80" alt="" style="object-fit:contain"></div><strong class="wndr-tile-title">Attached Devices</strong></div>
+<div id="AttachedDevices-bottom" class="wndr-tile-status wndr-tile-normal"><span id="AttachedDevices-status">Number of devices: <strong id="AttachedDevices-condition">—</strong></span></div>
+</td></tr>
+<tr><td class="wndr-tile" id="TorRouter">
+<div class="wndr-tile-top"><div class="wndr-tile-art"><img src="img/relay.svg" width="134" height="95" alt="Relay path" style="object-fit:contain"></div><span role="status" aria-live="polite" class="wndr-tor-observation" id="tor-observation">Checking Tor…</span></div>
+<div id="Tor-buttons" class="wndr-tile-status wndr-tile-tor" title="Tor process status loading"><a aria-label="Enable Tor" title="Enable Tor" href="TUP.html"><img alt="Enable Tor" src="img/accept.svg"></a><a aria-label="Disable Tor" title="Disable Tor" href="TDN.html"><img alt="Disable Tor" src="img/cancel.svg"></a></div>
+</td></tr>
+</table>
+</body>
+</html>

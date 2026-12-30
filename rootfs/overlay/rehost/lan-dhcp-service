@@ -1,0 +1,80 @@
+#!/bin/sh
+# Configure the ORIGINAL stand-alone 2014 udhcpd, not a DHCP implementation.
+# Validated bridge subnet, no special management reservations.
+export PATH=/rehost/bin:/bin:/sbin:/usr/bin:/usr/sbin
+unset LD_PRELOAD
+BB=/bin/busybox
+pidfile=/tmp/rehost-udhcpd.pid
+conf=/tmp/rehost-udhcpd.conf
+# Use ash for an ordinary line. Fall back to the full file on other layouts.
+lan_read() {
+    if { IFS= read -r lan_field && ! IFS= read -r lan_more && [ -z "$lan_more" ]; } 2>/dev/null < "$1"; then
+        return 0
+    fi
+    lan_field=$(cat "$1" 2>/dev/null)
+}
+running() {
+    [ -f "$pidfile" ] || return 1
+    lan_read "$pidfile" || return 1
+    pid=$lan_field
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    [ "$pid" -gt 1 ] && lan_read "/proc/$pid/comm" &&
+        [ "$lan_field" = udhcpd ] || return 1
+    read num name state rest < "/proc/$pid/stat" || return 1
+    [ "$state" != Z ] && kill -0 "$pid" 2>/dev/null
+}
+stop() {
+    if running; then
+        kill -TERM "$pid" || return 1
+        n=0
+        while running; do
+            n=$((n+1))
+            if [ "$n" -ge 5 ]; then
+                kill -KILL "$pid" || return 1
+                break
+            fi
+            "$BB" sleep 1
+        done
+    fi
+    "$BB" rm -f "$pidfile"
+}
+case "$1" in
+stop) stop; exit $? ;;
+start) ;;
+*) exit 2 ;;
+esac
+running && exit 0
+"$BB" rm -f "$pidfile" || exit 1
+# One read supplies the validated configuration. Keep any existing file
+# intact when the store is busy, the input is invalid, or DHCP is off.
+settings=$(/router/bin/router-control lan-check) || {
+    echo 'Invalid or unavailable LAN settings'
+    exit 1
+}
+case "$settings" in
+    off) exit 0 ;;
+    'start '*) ;;
+    *) exit 1 ;;
+esac
+for port in eth0 eth2 eth3 eth4; do
+    lan_read "/sys/class/net/br0/brif/$port/isolated" && [ "$lan_field" = 0 ] || exit 1
+done
+# This is the original parser's reservation-file path. Do not truncate leases
+# or an existing reservation file on a service restart.
+[ -f /tmp/udhcpd_resrv.conf ] || : > /tmp/udhcpd_resrv.conf
+[ -f /tmp/udhcpd.leases ] || : > /tmp/udhcpd.leases
+echo "$settings" > "$conf" || exit 1
+# This binary reads argv[1] as its configuration filename, then daemonizes.
+# -f is a udhcpc option only in this particular dual-purpose executable.
+/router/dhcp/udhcpd "$conf" || exit 1
+n=0
+while [ "$n" -lt 10 ]; do
+    if running && "$BB" netstat -an 2>/dev/null | "$BB" grep -q '^udp.*:67 '; then
+        exit 0
+    fi
+    n=$((n+1))
+    "$BB" sleep 1
+done
+echo 'Original LAN DHCP did not become ready'
+stop
+exit 1

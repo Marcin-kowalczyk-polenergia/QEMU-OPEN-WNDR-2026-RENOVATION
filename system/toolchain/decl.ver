@@ -1,0 +1,1 @@
+GLIBC_2.0 { global: __register_frame_info; __deregister_frame_info; local: *; };

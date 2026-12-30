@@ -1,0 +1,7 @@
+# Preserve the original source bytes and the guest filesystem overlay.
+* -text
+Makefile text eol=lf
+*.mk text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+rootfs/overlay/** -text

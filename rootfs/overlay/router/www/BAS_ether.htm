@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Internet Setup</title>
+<link href="css/table_noh.css" rel="stylesheet">
+<link href="css/fields.css" rel="stylesheet">
+<link href="css/worktree.css" rel="stylesheet">
+<script defer src="worktree.js"></script>
+<script defer src="live.js"></script>
+</head>
+<body class="page-body wndr-settings wndr-live-settings">
+<div id="full-page-container">
+<form action="#" method="post" id="target" name="formname">
+<div class="subhead2">Internet Setup</div>
+<p role="status" class="wndr-live-note" id="settings-source"></p>
+<p class="wndr-live-note" id="wan-config-note"></p>
+<div class="wndr-fields-layout">
+<div class="wndr-actions-row"><button name="apply" type="button" class="button-apply" value="SUBMIT" disabled style="padding-left:10px">Apply</button> <button name="Cancel" type="button" data-wndr-action="reset" class="button-rule" value="BUTTON" style="padding-left:10px">Cancel</button><button name="Test" type="button" data-wndr-action="wan-test" class="button-apply" value="Test" style="padding-left:10px" title="Show most recent IPv4 reachability observation">Test</button> <button type="button" data-wndr-action="connection" class="button-rule">Connection Status</button></div>
+<div class="wndr-mode-row"><iframe id="topframe" src="BAS_basictop1.htm" scrolling="no" style="border:0;width:100%;height:90px;margin-top:10px"></iframe></div>
+<div class="wndr-fields-row">
+<table>
+<tr><td nowrap>Account name</td><td align="right" class="wndr-field"><input name="system_name" size="15" maxlength="60" type="text" value="" disabled></td></tr>
+<tr><td nowrap>Domain name</td><td align="right" class="wndr-field"><input name="domain_name" size="15" maxlength="60" type="text" value="" disabled></td></tr>
+<tr><td colspan="2" height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td nowrap colspan="2"><b>Internet IP Address</b></td></tr>
+<tr><td nowrap colspan="2"><input name="WANAssign" value="dhcp" type="radio" disabled>Get dynamically from ISP</td></tr>
+<tr><td nowrap colspan="2"><input name="WANAssign" value="static" type="radio" disabled>Use static IP address</td></tr>
+<tr><td nowrap><span aria-hidden="true" class="wndr-indent"></span>IP Address</td><td align="right" nowrap class="num wndr-field"><input name="WPethr1" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WPethr2" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WPethr3" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WPethr4" size="4" maxlength="3" type="text" value="" class="num" disabled></td></tr>
+<tr><td nowrap><span aria-hidden="true" class="wndr-indent"></span>Subnet Mask</td><td align="right" class="num wndr-field"><input name="WMask1" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WMask2" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WMask3" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WMask4" size="4" maxlength="3" type="text" value="" class="num" disabled></td></tr>
+<tr><td nowrap><span aria-hidden="true" class="wndr-indent"></span>Gateway IP Address</td><td align="right" class="num wndr-field"><input name="WGateway1" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WGateway2" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WGateway3" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="WGateway4" size="4" maxlength="3" type="text" value="" class="num" disabled></td></tr>
+<tr><td colspan="2" height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td nowrap colspan="2"><b>DNS Server Address</b></td></tr>
+<tr><td nowrap colspan="2"><input name="DNSAssign" value="0" type="radio" disabled>Get automatically from ISP</td></tr>
+<tr><td nowrap colspan="2"><input name="DNSAssign" value="1" type="radio" disabled>Use these DNS servers</td></tr>
+<tr><td nowrap><span aria-hidden="true" class="wndr-indent"></span>Primary DNS</td><td align="right" nowrap class="num wndr-field"><input name="DAddr1" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="DAddr2" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="DAddr3" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="DAddr4" size="4" maxlength="3" type="text" value="" class="num" disabled></td></tr>
+<tr><td nowrap><span aria-hidden="true" class="wndr-indent"></span>Secondary DNS</td><td align="right" nowrap class="num wndr-field"><input name="PDAddr1" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="PDAddr2" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="PDAddr3" size="4" maxlength="3" type="text" value="" class="num" disabled>.<input name="PDAddr4" size="4" maxlength="3" type="text" value="" class="num" disabled></td></tr>
+<tr><td colspan="2" height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td nowrap colspan="2"><b>Router MAC Address</b></td></tr>
+<tr><td nowrap colspan="2"><input name="MACAssign" value="0" type="radio" disabled>Use default address</td></tr>
+<tr><td nowrap colspan="2"><input name="MACAssign" value="1" type="radio" disabled>Use computer MAC address</td></tr>
+<tr><td nowrap><input name="MACAssign" value="2" type="radio" disabled>Use this MAC address</td><td align="right" nowrap class="num wndr-field"><input name="Spoofmac" size="17" maxlength="17" type="text" value="" class="num" disabled></td></tr>
+<tr><td colspan="2" height="12"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+</table>
+</div>
+</div>
+</form>
+</div>
+</body>
+</html>

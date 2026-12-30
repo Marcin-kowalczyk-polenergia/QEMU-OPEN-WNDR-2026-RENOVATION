@@ -1,0 +1,120 @@
+#!/bin/sh
+# Only for the dedicated emulated WAN, not for physical router hardware.
+# Values come from the original DHCP client's event environment.
+export PATH=/rehost/bin:/bin:/sbin:/usr/bin:/usr/sbin
+BB=/bin/busybox
+set -f # DHCP values are words, never shell glob patterns.
+[ "$interface" = eth1 ] || exit 1
+event=$1
+case "$event" in
+deconfig)
+    echo 0 > /proc/sys/net/ipv4/ip_forward || exit 1
+    /router/bin/router-control forwards-down || exit 1
+    "$BB" rm -f /tmp/wan_time
+    "$BB" route del default dev eth1 2>/dev/null || :
+    "$BB" ifconfig eth1 0.0.0.0 up || exit 1
+    : > /tmp/resolv.conf
+    nvram set wan_ipaddr=0.0.0.0
+    nvram set wan_netmask=0.0.0.0
+    nvram set wan_gateway=0.0.0.0
+    nvram set wan_dns=
+    nvram set dhcp_serv_ip=
+    nvram set wan_lease=0
+    "$BB" rm -f /tmp/udhcpc0.expires /tmp/udhcpc0.expires.rehost
+    ;;
+bound|renew)
+    echo 0 > /proc/sys/net/ipv4/ip_forward || exit 1
+    /router/bin/router-control forwards-down || exit 1
+    [ -n "$ip" ] && [ -n "$subnet" ] || exit 1
+    "$BB" ifconfig eth1 "$ip" netmask "$subnet" up || exit 1
+    "$BB" route del default dev eth1 2>/dev/null || :
+    set -- $router
+    gateway=${1:-0.0.0.0}
+    if [ "$gateway" != 0.0.0.0 ]; then
+        "$BB" route add default gw "$gateway" dev eth1 || exit 1
+    fi
+    : > /tmp/resolv.conf
+    selected=$dns
+    valid_manual_dns() {
+        case "$1" in ''|*[!0-9.]*|.*|*.|*..*) return 1 ;; esac
+        local_ifs=$IFS
+        IFS=.
+        set -- $1
+        IFS=$local_ifs
+        [ "$#" = 4 ] || return 1
+        for part in "$@"; do
+            case "$part" in ''|0?*) return 1 ;; esac
+            [ "${#part}" -le 3 ] && [ "$part" -le 255 ] || return 1
+        done
+        [ "$1" -gt 0 ] && [ "$1" -ne 127 ] && [ "$1" -lt 224 ]
+    }
+    if [ "$(nvram get wan_dns_sel)" = 1 ]; then
+        configured=$(nvram get wan_dns1)
+        if [ -z "$configured" ]; then
+            primary=$(nvram get wan_dns1_pri)
+            secondary=$(nvram get wan_dns1_sec)
+            [ "$secondary" != 0.0.0.0 ] || secondary=
+            configured="$primary $secondary"
+        fi
+        case "$configured" in
+            ''|*[!0-9.\ ]*) ;;
+            *)
+                set -- $configured
+                if [ "$#" = 1 ] && valid_manual_dns "$1"; then
+                    selected=$1
+                elif [ "$#" = 2 ] && [ "$1" != "$2" ] &&
+                     valid_manual_dns "$1" && valid_manual_dns "$2"; then
+                    selected="$1 $2"
+                fi ;;
+        esac
+    fi
+    for ns in $selected; do echo "nameserver $ns" >> /tmp/resolv.conf; done
+    # Read a regular one-line address in ash. Keep the full-file fallback.
+    { IFS= read -r wan_mac && ! IFS= read -r wan_more && [ -z "$wan_more" ]; } 2>/dev/null < /sys/class/net/eth1/address ||
+        wan_mac=$(cat /sys/class/net/eth1/address)
+    nvram set "wan_ipaddr=$ip" set "wan_netmask=$subnet" \
+          set "wan_gateway=$gateway" set "wan_dns=$dns" set "wan_ifname=eth1" \
+          set "wan_hwaddr=$wan_mac" set "dhcp_serv_ip=${serverid:-}" || exit 1
+    # Vendor status page reads an absolute kernel-uptime expiry, not a
+    # wall-clock timestamp. Use only actual lease/event values.
+    # udhcpc 0.9.8 formats numeric option values as "%lu " (trailing blank).
+    # Accept exactly one decimal token, not arbitrary malformed data.
+    set -- $lease
+    lease_seconds=
+    if [ "$#" -eq 1 ]; then lease_seconds=$1; fi
+    case "$lease_seconds" in
+        ''|0*|*[!0-9]*) "$BB" rm -f /tmp/udhcpc0.expires; nvram set wan_lease=0 ;;
+        *)
+            # QEMU leases are comfortably below this conservative o32 bound.
+            if [ "${#lease_seconds}" -le 9 ] && [ "$lease_seconds" -gt 0 ]; then
+                read uptime unused < /proc/uptime
+                uptime=${uptime%%.*}
+                case "$uptime" in
+                    ''|*[!0-9]*) "$BB" rm -f /tmp/udhcpc0.expires; nvram set wan_lease=0 ;;
+                    *)
+                        echo "$((uptime + lease_seconds))" > /tmp/udhcpc0.expires &&
+                        nvram set "wan_lease=$lease_seconds" || exit 1
+                        ;;
+                esac
+            else
+                "$BB" rm -f /tmp/udhcpc0.expires
+                nvram set wan_lease=0
+            fi
+            ;;
+    esac
+    if [ "$event" = bound ] || [ ! -f /tmp/wan_time ]; then
+        read now unused < /proc/uptime
+        cat /proc/net/dev > /dev/null && echo "${now%%.*}" > /tmp/wan_time || exit 1
+    fi
+    # Forward only when verified filter/NAT setup and an actual WAN lease
+    # with a default gateway exist. The fixed topology is DHCP-only.
+    if [ -f /tmp/rehost-routing.ready ] && [ "$gateway" != 0.0.0.0 ] &&
+       [ -f /tmp/udhcpc0.expires ]; then
+        /router/bin/router-control forwards-up || exit 1
+        echo 1 > /proc/sys/net/ipv4/ip_forward || exit 1
+    fi
+    # Do NOT override the requested WAN protocol, gui_Internet_state or predict
+    # success; the firmware retains ownership of connectivity status.
+    ;;
+*) exit 0 ;;
+esac

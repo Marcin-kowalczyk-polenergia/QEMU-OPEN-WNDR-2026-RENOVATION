@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: MIT
+ * Wired panel. The settings pages share a heading and a framed table.
+ */
+div.subhead2 {
+    vertical-align: middle;
+    left: 0;
+    top: 0;
+}
+table.subhead2-table {
+    padding-right: 5px;
+    background-attachment: fixed;
+}
+.subhead2-table td.table-seperate-border,
+.subhead2-table td.scrollpane-table-seperate-border {
+    border-left: 0 solid gray;
+    border-right: 0 solid gray;
+}

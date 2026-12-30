@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Edit Reservation</title>
+<link href="css/fields.css" rel="stylesheet">
+<link href="css/table_noh.css" rel="stylesheet">
+<link href="css/worktree.css" rel="stylesheet">
+<script defer src="worktree.js"></script>
+<script defer src="live.js"></script>
+</head>
+<body class="page-body wndr-settings wndr-live-settings">
+<main id="full-page-container">
+<form id="target" method="post" action="#">
+<h1 class="subhead2">Address Reservation</h1>
+
+<p class="wndr-live-note" role="status" id="settings-source"></p>
+<div class="wndr-fields-layout">
+  <div class="wndr-actions-row"><button name="apply" class="button-apply" type="button" disabled value="Apply">Apply</button>
+<button name="Cancel" class="button-rule" type="button" data-wndr-action="page:LAN_lan.htm" value="Cancel">Cancel</button></div>
+  <div class="wndr-fields-row">
+    <table><tbody>
+<tr><td colspan="2" style="height:12px"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td style="width:50%;white-space:nowrap">IP Address</td><td class="wndr-field num"><input aria-label="IP Address, octet 1" name="rsv_ip1" type="text" class="num" maxlength="3" size="4" disabled value="">.<input aria-label="IP Address, octet 2" name="rsv_ip2" type="text" class="num" maxlength="3" size="4" disabled value="">.<input aria-label="IP Address, octet 3" name="rsv_ip3" type="text" class="num" maxlength="3" size="4" disabled value="">.<input aria-label="IP Address, octet 4" name="rsv_ip4" type="text" class="num" maxlength="3" size="4" disabled value=""></td></tr>
+<tr><td style="white-space:nowrap">MAC Address</td><td class="wndr-field num"><input aria-label="MAC Address" name="rsv_mac" type="text" class="num" maxlength="17" size="17" disabled value=""></td></tr>
+<tr><td style="white-space:nowrap">Device Name</td><td class="wndr-field"><input aria-label="Device Name" name="dv_name" type="text" maxlength="20" size="20" disabled value=""></td></tr>
+<tr><td colspan="2" style="height:12px"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+    </tbody></table>
+  </div>
+</div>
+</form>
+</main>
+</body>
+</html>

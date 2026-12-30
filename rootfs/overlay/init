@@ -1,0 +1,337 @@
+#!/bin/sh
+# 2026 rehosting adapter. Original NETGEAR rc deliberately not executed.
+export PATH=/rehost/bin:/bin:/sbin:/usr/bin:/usr/sbin
+BB=/bin/busybox
+# Let the original interactive shell choose its own prompt, even on a failed boot.
+unset PS1
+fail() {
+    echo "Router startup failed: $*" >&2
+    # Leave failed boots available for a local operator to inspect.
+    request=
+    trap 'request=reboot' TERM
+    trap 'request=poweroff' USR2
+    while :; do
+        if [ -z "$request" ]; then
+            /rehost/platform console </dev/null &
+            operator=$!
+            while kill -0 "$operator" 2>/dev/null && [ -z "$request" ]; do $BB sleep 1; done
+        fi
+        if [ -n "$request" ]; then
+            if ! $BB grep -q ' /persist ' /proc/mounts || $BB umount /persist; then
+                /rehost/platform "$request"
+            fi
+            echo 'Guest shutdown incomplete' >&2
+            request=
+            while kill -0 "$operator" 2>/dev/null && [ -z "$request" ]; do $BB sleep 1; done
+        fi
+        $BB sleep 1
+    done
+}
+$BB mount -t proc proc /proc || fail 'proc'
+$BB mount -t sysfs sysfs /sys || fail 'sysfs'
+# Kernel may already have mounted devtmpfs.
+if ! $BB grep -q ' /dev devtmpfs ' /proc/mounts; then
+    $BB mount -t devtmpfs devtmpfs /dev || fail 'devtmpfs'
+fi
+# The initramfs is already writable RAM; do not hide existing files with a mount.
+$BB mkdir -p /tmp/var/run /tmp/var/log /tmp/var/lock /tmp/var/tmp /tmp/media /tmp/config || fail 'runtime directories'
+$BB ifconfig lo 127.0.0.1 up || fail 'loopback'
+# QEMU slot order: eth1 WAN; all other NICs are bridged.
+# One newline-terminated value per kernel attribute.
+sysfs_read() {
+    IFS= read -r sysfs_value && [ -n "$sysfs_value" ] &&
+        ! IFS= read -r sysfs_tail && [ -z "$sysfs_tail" ]
+}
+sysfs_is() {
+    sysfs_read && [ "$sysfs_value" = "$1" ]
+}
+LAN_PORTS="eth0 eth2 eth3 eth4"
+for port in $LAN_PORTS; do
+    n=0
+    while [ ! -d "/sys/class/net/$port" ]; do
+        n=$((n+1)); [ "$n" -lt 20 ] || fail "missing LAN port $port"
+        $BB sleep 1
+    done
+done
+/router/bin/pci-irqs || fail 'E1000 board setup'
+/usr/sbin/brctl addbr br0 || fail 'create bridge'
+for port in $LAN_PORTS; do
+    /usr/sbin/brctl addif br0 "$port" || fail "attach $port"
+    $BB ifconfig "$port" up || fail "$port up"
+    sysfs_is 0 < "/sys/class/net/br0/brif/$port/isolated" || fail "unexpected isolation $port"
+done
+# Mount only the explicitly supplied guest state disk. The host is untouched.
+# Never fall back to a volatile commit or mount other filesystems by guessing.
+$BB mkdir -p /persist || fail 'state mount directory'
+n=0
+while [ ! -b /dev/sda ]; do
+    n=$((n+1)); [ "$n" -lt 20 ] || fail 'missing dedicated state disk /dev/sda'
+    $BB sleep 1
+done
+$BB mount -t ext4 /dev/sda /persist || fail 'mount state disk'
+[ "$(cat /persist/wndr4500-nvram-r14)" = WNDR4500-NVRAM-R14 ] || fail 'incorrect state disk'
+# Restore committed state exactly once, before starting consumers.
+export REHOST_CONFIGURED=1 REHOST_LAN_IFNAME=br0 REHOST_LAN_IFNAMES="$LAN_PORTS" REHOST_WAN_IFNAME=eth1
+# Recover before the first NVRAM read. Only an explicit restore queues a file.
+/router/bin/router-control restore-recover || fail 'restore journal needs attention'
+if [ -f /persist/.restore-next-v1 ]; then
+    nvram get blank_state >/dev/null || fail 'cannot read previous NVRAM'
+    /router/bin/router-control restore-apply || fail 'cannot apply or recover settings'
+    # Verification reopens the saved database. On error the controller
+    # rolls back and the normal initializer below reloads the previous one.
+    if [ -f /persist/.restore-undo-v1 ]; then
+        nvram get blank_state >/dev/null || :
+        /router/bin/router-control restore-verify || fail 'cannot verify or recover settings'
+    fi
+fi
+configured=$(nvram get blank_state) || fail 'shared NVRAM unavailable'
+[ "$configured" = 0 ] || fail 'configured state not initialized'
+wan_name=$(nvram get wan_ifname) && [ "$wan_name" = eth1 ] || fail 'WAN interface state not shared'
+/router/bin/router-control lan-boot || fail 'invalid or overlapping saved LAN'
+# The controller validated both addresses. Require both results from the CLI.
+lan_values=$(nvram get lan_ipaddr get lan_netmask) || fail 'LAN profile read'
+newline='
+'
+lan=${lan_values%%"$newline"*}
+mask=${lan_values#*"$newline"}
+[ -n "$lan" ] && [ -n "$mask" ] && [ "$lan" != "$lan_values" ] || fail 'incomplete LAN profile'
+case "$lan$mask" in *[!0-9.]*) fail 'invalid LAN profile' ;; esac
+$BB ifconfig br0 "$lan" netmask "$mask" up || fail 'br0 address'
+# Set the live wired profile in one CLI call. Each set still stops on error.
+wired_profile() {
+    sysfs_read < /sys/class/net/br0/address || fail 'LAN MAC'
+    set -- set "lan_hwaddr=$sysfs_value"
+    if [ -d /sys/class/net/eth1 ]; then
+        sysfs_read < /sys/class/net/eth1/address || fail 'WAN MAC'
+        set -- "$@" set "wan_hwaddr=$sysfs_value"
+    fi
+    nvram "$@" set wla_wlanstate=Disable set wlg_wlanstate=Disable ||
+        fail 'wired MAC or radio configuration'
+}
+wired_profile
+# Boot profile changes stay live until an explicit firmware commit.
+# Install the verified, fixed-topology IPv4 policy once. Never open forwarding
+# after a failed/partial rule commit. Web recovery remains available on LAN.
+$BB rm -f /tmp/rehost-routing.ready
+if echo 0 > /proc/sys/net/ipv4/ip_forward &&
+   LD_PRELOAD= LD_LIBRARY_PATH=/usr/lib:/lib /router/bin/fw-source apply >/dev/null &&
+   LD_PRELOAD= LD_LIBRARY_PATH=/usr/lib:/lib /router/bin/fw-source check >/dev/null &&
+   /router/bin/router-state audit-firewall >/dev/null &&
+   echo 0 > /proc/sys/net/ipv4/conf/all/send_redirects &&
+   echo 0 > /proc/sys/net/ipv4/conf/br0/send_redirects &&
+   /router/bin/router-control routes-boot >/dev/null &&
+   /router/bin/router-control forwards-boot; then
+    : > /tmp/rehost-routing.ready
+else
+    echo 'Firewall or routing initialization failed. Forwarding remains disabled.' >&2
+fi
+set -f  # Split numeric /proc fields without pathname expansion.
+# PID 1 owns the WAN and the management processes. No helper on the
+# host monitors the UART or requests a reset.
+# The original BusyBox reboot applet sends SIGTERM to PID 1 (even with -f
+# on this particular build). The original rc is not running here; implement
+# that lifecycle contract without replacing any original command or CGI.
+# SIGTERM is the GUI and BusyBox reboot request. BusyBox poweroff sends
+# SIGUSR2. Both go through the same guest shutdown and unmount sequence.
+request=
+arm_power() {
+    trap 'request=reboot' TERM
+    trap 'request=poweroff' USR2
+}
+arm_power
+
+# The old BusyBox shell is already PID 1. Track direct children in this
+# loop. Remember the kernel start time as well as the PID, since PID 1
+# also adopts unrelated orphans. All of these executables run in foreground.
+child_stat() {
+    [ -n "$1" ] && [ -r "/proc/$1/stat" ] || return 1
+    # Ignore the full comm field, including any spaces inside its brackets.
+    read -r record < "/proc/$1/stat" || return 1
+    [ "${record%% *}" = "$1" ] || return 1
+    set -- ${record##*) }
+    [ "$#" -ge 20 ] || return 1
+    state=$1 parent=$2
+    shift 19
+    tick=$1
+    case "$tick" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$parent" = "$$" ] && [ "$state" != Z ] && [ "$state" != X ]
+}
+alive() {
+    child_stat "$1" && [ "$tick" = "$2" ]
+}
+# A transient /proc read error must never make PID 1 wait on a live
+# process, start a duplicate, or send a signal to an unverified PID.
+ended() {
+    [ -n "$1" ] || return 0
+    [ -d "/proc/$1" ] || return 0
+    state= tick= parent=
+    child_stat "$1" || :
+    [ -n "$tick" ] || return 1
+    [ "$state" = Z ] || [ "$state" = X ] || [ "$parent" != "$$" ] ||
+        { [ -n "$2" ] && [ "$tick" != "$2" ]; }
+}
+reap() {
+    [ -n "$1" ] || return 0
+    # A recycled PID no longer describes the original shell job.
+    if [ ! -d "/proc/$1" ] || { ended "$1" "$2" && [ "$tick" = "$2" ] &&
+            [ "$parent" = "$$" ] && { [ "$state" = Z ] || [ "$state" = X ]; }; }; then
+        wait "$1" 2>/dev/null || :
+    fi
+}
+launch() {
+    (
+        umask 077
+        unset LD_PRELOAD LD_LIBRARY_PATH
+        cd /router || exit 1
+        case "$1" in
+            boa) export TMP=/router/tmp; exec /router/bin/boa-local -c /router -d ;;
+            admin) exec /router/bin/lan-admin ;;
+            probe) exec /router/bin/router-wan-probe --watch ;;
+        esac
+        exit 1
+    ) </dev/null >/dev/console 2>&1 &
+    pid=$!
+    born=
+    if child_stat "$pid"; then born=$tick; fi
+}
+# Three independent failure counts. Never wait for a live service here.
+# Leave the console, WAN and other services available during recovery.
+watch() {
+    pid=$2 born=$3 bad=$4 good=$5
+    [ -z "$request" ] && [ ! -f /router/stopping ] || return 0
+    if [ -z "$born" ] && child_stat "$pid"; then born=$tick; fi
+    if alive "$pid" "$born"; then
+        if [ "$good" -lt 30 ]; then good=$((good+1)); fi
+        if [ "$good" = 30 ]; then bad=0; fi
+        return 0
+    fi
+    if [ -n "$pid" ]; then
+        ended "$pid" "$born" || return 0
+        reap "$pid" "$born"
+        pid= born= good=0
+        bad=$((bad+1))
+        if [ "$bad" -gt 3 ]; then
+            echo "Service $1 reached its restart limit" >&2
+        else
+            echo "Service $1 stopped unexpectedly" >&2
+        fi
+    fi
+    [ "$bad" -le 3 ] && [ -z "$request" ] || return 0
+    if [ "$1" = admin ]; then alive "$boa" "$boa_tick" || return 0; fi
+    launch "$1"
+}
+services() {
+    watch boa "$boa" "$boa_tick" "$boa_bad" "$boa_good"
+    boa=$pid boa_tick=$born boa_bad=$bad boa_good=$good
+    watch probe "$probe" "$probe_tick" "$probe_bad" "$probe_good"
+    probe=$pid probe_tick=$born probe_bad=$bad probe_good=$good
+    watch admin "$admin" "$admin_tick" "$admin_bad" "$admin_good"
+    admin=$pid admin_tick=$born admin_bad=$bad admin_good=$good
+}
+service_signal() {
+    if alive "$1" "$2"; then kill "-$3" "$1" 2>/dev/null || :; fi
+}
+signal_all() {
+    service_signal "$admin" "$admin_tick" "$1"
+    service_signal "$boa" "$boa_tick" "$1"
+    service_signal "$probe" "$probe_tick" "$1"
+}
+services_alive() {
+    ! ended "$admin" "$admin_tick" || ! ended "$boa" "$boa_tick" ||
+        ! ended "$probe" "$probe_tick"
+}
+reset_roles() {
+    admin= boa= probe=
+    admin_tick= boa_tick= probe_tick=
+    admin_good=0 boa_good=0 probe_good=0
+    admin_bad=0 boa_bad=0 probe_bad=0
+}
+stop_services() {
+    signal_all TERM
+    n=0
+    while services_alive && [ "$n" -lt 5 ]; do n=$((n+1)); $BB sleep 1; done
+    if services_alive; then
+        echo 'Stopping an unresponsive service' >&2
+        signal_all KILL
+        $BB sleep 1
+    fi
+    if services_alive; then echo 'Service shutdown incomplete' >&2; return 1; fi
+    reap "$admin" "$admin_tick"
+    reap "$boa" "$boa_tick"
+    reap "$probe" "$probe_tick"
+    reset_roles
+}
+
+# QEMU's first UART is the operator terminal. No socket login or host agent.
+start_console() {
+    (
+        cd / || exit 1
+        unset ENV LD_PRELOAD LD_LIBRARY_PATH
+        export HOME=/ TERM=vt100
+        exec /rehost/platform console
+    ) </dev/null >/dev/console 2>&1 &
+    console_pid=$! console_tick=
+    if child_stat "$console_pid"; then console_tick=$tick; fi
+}
+
+for pair in eth0:56 eth2:58 eth3:59 eth4:5a; do
+    sysfs_is "52:54:00:12:34:${pair#*:}" < "/sys/class/net/${pair%:*}/address" || fail "LAN adapter order"
+done
+sysfs_is 52:54:00:12:34:57 < /sys/class/net/eth1/address || fail "WAN adapter order"
+/router/bin/router-control seed-lan || echo 'Check device name and reservations' >&2
+/router/bin/router-control wan-boot || echo 'check WAN startup' >&2
+start_lan() {
+    /rehost/lan-dhcp-service start </dev/null || echo 'check LAN DHCP startup' >&2
+}
+start_lan
+reset_roles
+start_console
+while :; do
+    if [ -n "$request" ]; then
+        trap '' TERM USR2
+        # Mark shutdown first, so a closing service cannot be restarted by ash.
+        : > /router/stopping
+        $BB sleep 1
+        if ! stop_services; then
+            # Keep ownership of any surviving child. Never start a duplicate.
+            request=
+            arm_power
+            $BB rm -f /router/stopping
+            continue
+        fi
+        echo 0 > /proc/sys/net/ipv4/ip_forward || :
+        /rehost/lan-dhcp-service stop || echo 'LAN shutdown incomplete' >&2
+        /router/bin/router-control wan-shutdown || echo 'WAN shutdown incomplete' >&2
+        $BB ifconfig eth1 down || :
+        # A normal unmount flushes the dedicated disk. Never silently commit
+        # staged NVRAM changes, and never force-reset a busy writable disk.
+        if $BB umount /persist; then
+            /rehost/platform "$request"
+            # A successful kernel reset or power-off never returns.
+            echo "$request failed, attempting service recovery" >&2
+            $BB mount -t ext4 /dev/sda /persist || fail 'remount after failed reboot'
+            [ "$(cat /persist/wndr4500-nvram-r14)" = WNDR4500-NVRAM-R14 ] || fail 'incorrect state disk'
+        else
+            echo "$request aborted, settings disk busy. Leave /persist and retry." >&2
+        fi
+        request=
+        arm_power
+        $BB rm -f /router/stopping
+        /router/bin/router-control wan-boot || :
+        start_lan
+    fi
+    services
+    if [ -z "$console_tick" ] && child_stat "$console_pid"; then console_tick=$tick; fi
+    if ended "$console_pid" "$console_tick"; then
+        reap "$console_pid" "$console_tick"
+        start_console
+    fi
+    # Avoid a cat process on every tick while the DHCP client is present.
+    if [ -f /tmp/udhcpc0.expires ] &&
+       { [ ! -s /tmp/rehost-udhcpc.pid ] || ! read client < /tmp/rehost-udhcpc.pid ||
+         [ ! -d "/proc/$client" ]; } &&
+       ipf=$("$BB" cat /proc/sys/net/ipv4/ip_forward 2>/dev/null) && [ "$ipf" = 1 ]; then
+        /router/bin/router-control wan-check || :
+    fi
+    $BB sleep 1
+done

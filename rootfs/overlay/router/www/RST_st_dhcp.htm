@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Connection Status</title>
+<link href="css/table_noh.css" rel="stylesheet">
+<link href="css/fields.css" rel="stylesheet">
+<link href="css/worktree.css" rel="stylesheet">
+<script defer src="worktree.js"></script>
+<script defer src="live.js"></script>
+</head>
+<body class="wndr-popup-content" style="color:black">
+<form action="#" method="post" id="target">
+<table width="100%">
+<tr><td nowrap><h1>Connection Status</h1></td></tr>
+</table>
+<table width="100%" cellspacing="3" cellpadding="0">
+<tr><td height="12" class="wndr-separator"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+</table>
+<table id="live-connection" cellpadding="4" cellspacing="1" border="1">
+<tr><td><b>IP Address</b></td><td>—</td></tr>
+<tr><td><b>Subnet Mask</b></td><td>—</td></tr>
+<tr><td><b>Default Gateway</b></td><td>—</td></tr>
+<tr><td><b>DHCP Server</b></td><td>—</td></tr>
+<tr><td><b>DNS Server</b></td><td>—</td></tr>
+<tr><td><b>Lease Obtained</b></td><td>—</td></tr>
+<tr><td><b>Lease Expires</b></td><td id="lease-left">—</td></tr>
+</table>
+<table width="100%" cellspacing="3" cellpadding="0">
+<tr><td align="center" nowrap><br><button name="connect" type="button" data-router-action="release" class="button-rule" id="wan-release" value="Release" disabled>Release</button> <button name="connect" type="button" data-router-action="renew" class="button-rule" id="wan-renew" value="Renew" disabled>Renew</button></td></tr>
+<tr><td height="12" class="wndr-separator"><div aria-hidden="true" class="wndr-rule"></div></td></tr>
+<tr><td align="center"><button type="button" class="button-rule" id="live-connection-refresh">Refresh</button> <button name="close" type="button" data-wndr-action="close" class="button-rule" value="Close">Close</button></td></tr>
+</table>
+<div role="status" id="live-connection-note" style="text-align:center;margin:4px 0">Loading live state…</div>
+</form>
+</body>
+</html>

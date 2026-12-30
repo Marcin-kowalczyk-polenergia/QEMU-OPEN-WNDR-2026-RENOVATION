@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Attached Devices</title>
+<link rel="stylesheet" href="css/table_noh.css">
+<link rel="stylesheet" href="css/fields.css">
+<link rel="stylesheet" href="css/worktree.css">
+<style>
+#target {padding:2px 1px 6px;line-height:normal}
+#target header {text-align:right;padding:4px 3px}
+#target h2 {font:bold 13px Arial,Helvetica,sans-serif;margin:0}
+#target .summary {padding:2px 0 4px}
+#target .wndr-rule {margin:7px 0 8px}
+#target .wndr-rule:last-child {margin-top:9px}
+#live-clients {width:100%}
+#live-clients th {font:12px Arial,Helvetica,sans-serif;white-space:nowrap;cursor:default}
+</style>
+<script defer src="worktree.js"></script>
+<script defer src="live.js"></script>
+</head>
+<body class="page-body">
+<main id="full-page-container">
+<h1 class="subhead2">Attached Devices</h1>
+<section id="target" aria-labelledby="wired">
+<div class="wndr-rule" aria-hidden="true"></div>
+<header>
+<button class="button-rule" data-wndr-action="refresh" name="refresh" type="button" value="Cancel">Refresh</button>
+</header>
+<div class="summary">
+<h2 id="wired">Wired Devices</h2>
+<div role="status" id="client-source-note" class="wndr-state-note"></div>
+</div>
+<table aria-labelledby="wired" id="live-clients" border="1" class="sortable">
+<tbody>
+<tr class="table_header">
+<th scope="col" style="width:7%">#</th>
+<th scope="col" style="width:24%">IP Address</th>
+<th scope="col" style="width:30%">MAC Address</th>
+<th scope="col" style="width:39%">Device Name</th>
+</tr>
+<tr><td colspan="4">Loading live observations…</td></tr>
+</tbody>
+</table>
+<div class="wndr-rule" aria-hidden="true"></div>
+</section>
+</main>
+</body>
+</html>

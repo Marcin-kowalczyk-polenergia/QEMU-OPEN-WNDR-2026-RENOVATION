@@ -1,0 +1,26 @@
+# Changes made for redistribution
+
+## Panel
+
+The title is **Wired Router 2014**. Three linked routers replace the Tor logo. The Internet, Wireless and Attached Devices tiles use [replacement artwork](panel/artwork.txt). The panel retains the name Tor to identify the service it controls.
+
+## Country lookups
+
+This build leaves out the 2014 IPv4 and IPv6 country tables pending clarification of redistribution terms. The original startup helper still requests `/share/geoip` and `/share/geoip6` and may report missing files. Local country lookups are unavailable.
+
+## Factory settings
+
+The wired profile replaces a vendor library and its table of 900 entries. It supplies 45 keys and an empty `os_version`. Explicit settings outside that profile are still stored. The factory listing is shorter.
+
+## System libraries and tools
+
+- The [math classifier](../system/uclibc/classify.c) replaces two files whose original permission terms were unclear. See the [library license](uclibc/COPYING.LIB).
+- The [time client](../router/ntpclient/ntpclient.c) is based on Larry Doolittle’s source with its original notice and documented changes. The vendor copy lacked the earlier notice.
+- The [RPC sources](../system/uclibc/rpc-files) come from GNU libc 2.13. Local code supplies the [program database reader](../system/uclibc/programs.c) and [IPv4 interface lookup](../system/uclibc/rpc-if.h). Keep the [GNU notices](uclibc/gnu-rpc.txt), [wire format credits](uclibc/gnu-wire.txt), [client and service credits](uclibc/gnu-service.txt) and [BusyBox notices](busybox/source-notices.txt).
+- The [OpenSSL builds](links/SCOPE.md) omit the Broadcom UBSEC engine and its header. They use the GNU libc 2.35 RPC declarations.
+
+## Source selections
+
+The build uses the GNU binutils 2.17 and GCC 4.2.3 core source releases in `system/toolchain/`. Their license files are in the archives. The local binutils patch restores 4 KiB segment alignment for this guest.
+
+The Linux, uClibc and service archives are selections made on 29 December 2026 for this configuration. The e1000 patch is applied during the build. The uClibc archive omits the replaced sources. The GNU RPC inputs are under `system/uclibc/gnu/`. The service archives omit the Tor country tables and UBSEC files. Keep the original file headers, the accompanying notices and the local patches together.

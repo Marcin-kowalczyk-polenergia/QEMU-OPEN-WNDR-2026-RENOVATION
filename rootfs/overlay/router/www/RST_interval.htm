@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wired Router 2014 — Polling Interval</title>
+<link href="css/table_noh.css" rel="stylesheet">
+<link href="css/fields.css" rel="stylesheet">
+<link href="css/worktree.css" rel="stylesheet">
+<script defer src="worktree.js"></script>
+</head>
+<body class="wndr-popup-content">
+<form action="#" method="post" id="target" name="SetIntervalForm">
+<div class="wndr-poll-controls">
+<label for="wndr-interval"><b>Poll Interval:</b></label>
+<input type="text" maxlength="5" size="5" value="5" id="wndr-interval" name="interval">
+<span>(5–86400 seconds)</span>
+<button name="SetIntvl" type="button" class="button-rule" value="Set Interval">Set Interval</button>
+<button name="stopIntvl" type="button" class="button-rule" value="Stop">Stop</button>
+</div>
+</form>
+<p class="wndr-state-note" id="wndr-poll-status"></p>
+</body>
+</html>

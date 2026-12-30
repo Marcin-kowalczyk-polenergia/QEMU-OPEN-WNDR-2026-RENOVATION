@@ -1,0 +1,12 @@
+runtime/** -text
+bridge-utils/COPYING -text
+udhcp/** -text
+libiptc/** -text
+toolchain/** -text
+*.tsv -text
+*.txt -text
+*.md text eol=lf
+.gitattributes text eol=lf
+bzip2-1.0.6/** -text
+boa/** -text
+curl/** -text

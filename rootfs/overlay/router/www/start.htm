@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wired Router 2014</title>
+  <link href="css/mainpage.css" rel="stylesheet">
+  <link href="css/worktree.css" rel="stylesheet">
+  <script defer src="worktree.js"></script>
+  <script defer src="auth.js"></script>
+</head>
+<body class="wndr-shell">
+  <header class="mast">
+    <div class="identity">
+      <div class="marks">
+        <img src="img/HackThePlanet.png" alt="Hack the Planet MMXIV">
+        <img src="img/relay.svg" alt="Relay path" width="150" height="95">
+      </div>
+      <b id="ModuleName">WNDR4500v2</b>
+    </div>
+    <div class="version">
+      <button name="logout" type="button" class="button-rule" value="BUTTON">Logout</button>
+      <strong>Wired Router 2014</strong>
+      Firmware Version<br>V1.0.0.42_1.0.25
+    </div>
+  </header>
+  <nav aria-label="Configuration mode">
+    <ul class="tabs">
+      <li><a href="#" class="current" id="BasicTab">Basic</a></li>
+      <li><a href="#" id="AdvanceTab">Advanced</a></li>
+    </ul>
+  </nav>
+  <main id="all">
+    <section class="pane" aria-labelledby="BasicTab">
+      <div class="workspace" id="basic-table">
+        <nav class="basic-menu" aria-label="Basic pages">
+          <div id="basic-home" class="basic-menu-div"><a href="DashBoard.htm">Home</a></div>
+          <div id="basic-int" class="basic-menu-div"><a id="INT_menu" href="BAS_ether.htm">Internet</a></div>
+          <div id="basic-atd" class="basic-menu-div"><a href="DEV_device2.htm">Attached Devices</a></div>
+          <div id="basiclogs" class="basic-menu-div"><a href="FW_log.htm">Logs</a></div>
+        </nav>
+        <div id="page_contain">
+          <iframe title="Basic configuration" name="page" id="page" src="DashBoard.htm"></iframe>
+        </div>
+      </div>
+    </section>
+    <section class="pane" aria-labelledby="AdvanceTab" hidden>
+      <div class="workspace" id="advance-table">
+        <nav aria-label="Advanced pages">
+          <ul class="advance-menu">
+            <li id="adv-home" class="noSub"><a href="ADV_home2.htm">Advanced Home</a></li>
+            <li id="setup_header" class="Sub"><a href="#" aria-controls="set_hdr">Setup</a></li>
+            <li id="set_hdr" class="subHeader">
+              <ul>
+                <li id="int_set"><a href="BAS_ether.htm">Internet Setup</a></li>
+                <li id="LAN_set"><a href="LAN_lan.htm">LAN Setup</a></li>
+              </ul>
+            </li>
+            <li id="administration" class="Sub"><a href="#" aria-controls="admin-pages">Administration</a></li>
+            <li id="admin-pages" class="subHeader">
+              <ul>
+                <li id="router_status"><a href="ADV_home2.htm">Router Status</a></li>
+                <li id="logs"><a href="FW_log.htm">Logs</a></li>
+                <li><a href="BAK_backup.htm">Backup Settings</a></li>
+                <li id="password-menu"><a href="PWD_password.htm">Set Password</a></li>
+                <li><a href="DEV_device2.htm">Attached Devices</a></li>
+              </ul>
+            </li>
+            <li id="advanced-setup" class="Sub"><a href="#" aria-controls="network-pages">Advanced Setup</a></li>
+            <li id="network-pages" class="subHeader">
+              <ul>
+                <li><a href="FW_forward.htm">Port Forwarding</a></li>
+                <li><a href="STR_routes.htm">Static Routes</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+        <div id="page_contain2">
+          <iframe title="Advanced configuration" name="page2" id="page2" src="ADV_home2.htm"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

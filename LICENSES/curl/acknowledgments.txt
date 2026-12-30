@@ -1,0 +1,12 @@
+OpenSSL 0.9.7f in the 2014 restoration
+
+This product includes software developed by the OpenSSL Project
+for use in the OpenSSL Toolkit (http://www.openssl.org/)
+
+This product includes cryptographic software written by
+Eric Young (eay@cryptsoft.com)
+
+This product includes software written by Tim Hudson (tjh@cryptsoft.com)
+
+Keep the complete OpenSSL and original SSLeay terms in OpenSSL-0.9.7f.txt.
+See the separate advertising clauses in the original text.

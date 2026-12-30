@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en"><head><meta charset="utf-8"><title>Static Routes</title>
+<link rel="stylesheet" href="css/worktree.css">
+<style>
+#routes {width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0}
+#routes th,#routes td {border:1px solid #aeb8bb;text-align:center;padding:5px 2px;font-size:12px;overflow-wrap:break-word}
+#routes th {color:#31525b;background:#d9e2e5;background:linear-gradient(#fbfcfc,#ccdadd)}
+#routes td {background:#fff} #routes tr:nth-child(even) td{background:#e5ebec}
+#routes tr.chosen td {background:#c9e6ed}
+#routes tr[data-index]{cursor:pointer}
+#routes th:first-child {width:29px} #routes th.metric {width:43px} #routes th.state {width:62px}
+#routes .title {text-align:left;padding-left:7px}
+#editbox label.field {display:inline-block;width:175px;font-weight:bold}
+#editbox p {margin:9px 0} #editbox input[type=text] {width:185px}
+#editbox .ip input {width:35px;min-width:0;text-align:center;margin:0 2px}
+.commands {text-align:center;margin:14px 0 8px} .commands button {margin:2px;min-width:80px}
+.hint {color:#44585c;font-size:12px} #msg {min-height:18px;text-align:center;font-weight:bold;color:#245661}
+#msg.error {color:#962128}
+</style></head>
+<body class="page-body"><div id="full-page-container">
+<h1 class="subhead2" id="heading">Static Routes</h1>
+<div id="list">
+<p class="hint" id="network"></p>
+<table id="routes"><thead><tr><th>#</th><th class="title">Route Name</th><th>Destination<br>IP Address</th><th>Subnet Mask</th><th>Gateway<br>IP Address</th><th class="metric">Metric</th><th class="state">Status</th></tr></thead>
+<tbody id="entries"></tbody></table>
+<div class="commands"><button id="add" disabled>Add</button><button id="edit" disabled>Edit</button><button id="del" disabled>Delete</button><button id="refresh">Refresh</button></div>
+<p class="hint">All routes are private. This router does not advertise routes by RIP.</p>
+<p class="hint">Installed means the route is in the routing table. The gateway must also have a path back to your LAN.</p>
+</div>
+<form id="editbox" hidden>
+<p><label class="field" for="rname">Route Name</label><input id="rname" type="text" maxlength="30" required></p>
+<p><label class="field" for="private">Private</label><input id="private" type="checkbox" checked disabled> RIP is off</p>
+<p><label class="field" for="active">Active</label><input id="active" type="checkbox" checked></p>
+<p><label class="field" for="destination0">Destination IP Address</label><span class="ip" id="destination"></span></p>
+<p><label class="field" for="mask0">IP Subnet Mask</label><span class="ip" id="mask"></span></p>
+<p><label class="field" for="gateway0">Gateway IP Address</label><span class="ip" id="gateway"></span></p>
+<p><label class="field" for="metric">Metric</label><input id="metric" size="2" maxlength="2" required> (1–15)</p>
+<p class="hint">Enter a network address or use 255.255.255.255 for a single host. Choose another router on this LAN as the gateway.</p>
+<div class="wndr-rule"></div>
+<div class="commands"><button type="submit" class="button-apply" id="apply">Apply</button><button type="button" id="cancel">Cancel</button></div>
+</form>
+<p id="msg" role="status" aria-live="polite"></p>
+</div><script src="static-routes.js"></script></body></html>
