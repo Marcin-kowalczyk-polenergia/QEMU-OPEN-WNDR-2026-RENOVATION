@@ -117,13 +117,13 @@ Once those packages are installed, the build runs offline. The system MIPS compi
 ### Install a standalone copy
 
 ```sh
-make install PREFIX="$HOME/wndr-2026-run"
+make install
 cd "$HOME/wndr-2026-run"
 ./create-disk.sh       # first installation only
 ./run.sh
 ```
 
-Use a different `PREFIX` for each router. The default `make install` destination, `~/wndr-run`, may already contain the 2014 restoration.
+The 2026 installer uses `~/wndr-2026-run` and leaves the restoration in `~/wndr-run` alone. To install another copy, choose an unused directory with `make install PREFIX="$HOME/another-router"`.
 
 To update, shut down the installed router and repeat the install command from the checkout. The installed disk stays in place. `make clean` removes local build products and leaves settings disks and standalone copies alone.
 

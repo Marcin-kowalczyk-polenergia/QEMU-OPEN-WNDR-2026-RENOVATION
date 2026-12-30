@@ -30,7 +30,7 @@ all: kernel ramdisk
 	@echo 'For the serial console alone, use ./run.sh --console.'
 
 # Install a standalone copy. Each instance owns its private settings disk.
-PREFIX ?= $(HOME)/wndr-run
+PREFIX ?= $(HOME)/wndr-2026-run
 run_dir := $(DESTDIR)$(PREFIX)
 install: kernel ramdisk
 	@test -n "$(run_dir)" && test "$(run_dir)" != /
@@ -51,7 +51,7 @@ help:
 	@echo 'make runtime   Build the guest C library and its compiler'
 	@echo 'make system    Build the C runtime, BusyBox and routing tools'
 	@echo 'make services  Build the historical applications and libraries'
-	@echo 'make install   Copy a standalone router to ~/wndr-run or PREFIX=path'
+	@echo 'make install   Copy a standalone router to ~/wndr-2026-run or PREFIX=path'
 	@echo 'make clean     Remove build outputs and work directories'
 
 clean:
