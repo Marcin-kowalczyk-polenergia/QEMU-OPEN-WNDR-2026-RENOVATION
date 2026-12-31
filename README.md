@@ -58,7 +58,7 @@ Sign in with `admin` and `password`. Change the password under **Advanced → Ad
 
 ### Use Tor in one application
 
-Tor is off at boot. On **Basic → Home**, click the green check mark under the three linked routers and confirm. **Tor connecting** shows bootstrap progress. Wait for **Tor circuit ready** before using the proxy.
+Tor is off at boot. On **Basic → Home**, click the green check mark under the three linked routers and confirm. During startup, Home shows Tor’s bootstrap percentage, phase, and any reported warning reason and count. **Last Tor report** labels an earlier reading when a fresh reply is delayed. Wait for **Tor circuit ready** before using the proxy.
 
 Set the proxy in the application you want to use. With factory settings, choose one of these options.
 
@@ -69,7 +69,9 @@ Set the proxy in the application you want to use. With factory settings, choose 
 
 Exclude the router's LAN address so you can still open the panel. Privoxy passes hostnames to Tor and leaves HTTPS encryption to the browser. The switch leaves normal routing alone. When you turn Tor off with the red cross, clear the proxy setting in that application to use your usual connection again.
 
-At the router prompt, `nvram panel tor on` and `nvram panel tor off` operate the same switch. `nvram panel tor` reports the current state. An `OK` after startup means both services are listening. Tor still has to build a circuit.
+At the router prompt, `nvram panel tor on` and `nvram panel tor off` operate the same switch. An `OK` after startup means both services are listening. Tor still has to build a circuit.
+
+Run `nvram panel tor` for Tor’s own status lines, including bootstrap, circuit, directory and network state. You can start `nvram panel tor watch` before enabling Tor. It prints changes until you press **Ctrl+C**. Warnings can include relay addresses and identities. Check those lines before sharing them. For a short overview, use `nvram panel status`.
 
 Run `nvram panel tor circuits` at the console to see the current paths in hop order. Each circuit shows its ID, state, purpose and counts of open and pending streams. Relay names include the first eight characters of their fingerprints. For an onion service, `HS_CLIENT_REND` identifies the client’s rendezvous circuit and `HSCR_JOINED` means the two sides have joined.
 

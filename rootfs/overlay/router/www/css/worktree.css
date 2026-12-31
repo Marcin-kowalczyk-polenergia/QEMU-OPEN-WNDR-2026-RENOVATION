@@ -292,6 +292,19 @@ body.wndr-confirmation-page { margin:0;padding:0;background:#e5e5e5; }
 }
 .wndr-tor-running { color:#145718; border-color:#a9d588; background:linear-gradient(#effcdd,#c6ed9c); }
 .wndr-tor-stopped { color:#a51d18; border-color:#edb9b6; background:linear-gradient(#fff4f2,#ffd7d2); }
+#tor-bootstrap {
+  box-sizing:border-box; min-height:185px; width:395px; text-align:left;
+  background:white; border:1px solid #b5c0c3; border-radius:8px; overflow:hidden;
+}
+#tor-heading {
+  margin:0; padding:0 14px; font:bold 14px/32px Arial,sans-serif;
+  color:#fff; background:linear-gradient(#526a7c,#304556);
+}
+.tor-stage { padding:12px 14px; overflow-wrap:anywhere; }
+#tor-phase { display:block; min-height:37px; font:bold 15px/18px Arial,sans-serif; }
+#tor-meter { display:block; margin:4px 0 10px; height:12px; width:100%; accent-color:#446c87; }
+#tor-fields { font:12px/18px monospace; color:#36546b; }
+#tor-diagnostic { margin-top:5px; font-size:12px; color:#8b4200; }
 .wndr-live-note { font:12px Arial,sans-serif; color:#465b62; margin:4px 0; }
 #settings-source { margin-left:12px; }
 .wndr-live-settings input:disabled { opacity:1; }

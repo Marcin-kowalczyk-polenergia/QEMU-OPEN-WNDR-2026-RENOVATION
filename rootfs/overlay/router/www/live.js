@@ -167,17 +167,26 @@ if((home||page==="ADV_home2.htm")&&window.MutationObserver){
  }
 }
 function inView(){return !document.hidden&&!(pane&&pane.hidden);}
-var needWan=false,needState=false,servicesPending=false;
+var needWan=false,needState=false,needServices=false,servicesPending=false,serviceTimer=null;
 function refreshServices(){
+ if(!inView()){needServices=true;return;}
+ needServices=false;
  if(servicesPending)return;
+ window.clearTimeout(serviceTimer);
  servicesPending=true;
- req("services",function(s){servicesPending=false;service(s);});
+ req("services",function(s){
+  servicesPending=false;
+  service(s);
+  if(!s||s.tor_error||["starting","connecting","stopping"].indexOf(s.tor_state)>=0)
+   serviceTimer=window.setTimeout(refreshServices,2000);
+ });
 }
 function onReturn(){
  if(!inView())return;
  // Coalesce missed ticks. Keep at most one outstanding read per endpoint.
  if(needWan){needWan=false;refreshWan();}
  if(needState){needState=false;refresh();refreshServices();}
+ else if(needServices)refreshServices();
 }
 function requestWan(){needWan=true;onReturn();}
 function requestState(){needState=true;onReturn();}
@@ -197,13 +206,15 @@ function refreshWan(){
   }else if(s)fastReads=0;
  });
 }
+var lastPhase=null;
 function service(s){
- var msg="Tor status unknown",tone="";
- if(s&&s.scan_incomplete===false&&s.listener_ok===true){
+ var error=!s?"Service request failed":str(s.tor_error);
+ var msg="Tor read failed",tone="";
+ if(!error&&s.scan_incomplete===false&&s.listener_ok===true){
   var local=s.tor===true&&s.privoxy===true&&s.listener_mask===7;
   switch(s.tor_state){
    case "ready":
-    if(local&&s.bootstrap===100){msg="Tor circuit ready";tone=" wndr-tor-running";}
+    if(local&&s.bootstrap===100&&s.tor_circuit===1){msg="Tor circuit ready";tone=" wndr-tor-running";}
     break;
    case "connecting":
     if(local&&Number.isInteger(s.bootstrap)&&s.bootstrap>=0&&s.bootstrap<100)msg="Tor connecting "+s.bootstrap+"%";
@@ -216,13 +227,39 @@ function service(s){
    case "disconnected":msg="Tor disconnected";break;
    case "failed":msg="Tor startup failed";break;
    case "conflict":msg="Tor service conflict";break;
-   case "partial":msg="Tor services incomplete";break;
+   case "partial":msg="Tor incomplete";break;
   }
+ }
+ if(error==="Control timeout")msg="Tor reply delayed";
+ var panel=one("#tor-bootstrap");
+ if(s&&(!s.tor||!lastPhase||lastPhase.tor_pid!==s.tor_pid))lastPhase=null;
+ if(!error)lastPhase=Number.isInteger(s.bootstrap)&&s.bootstrap>=0&&s.bootstrap<100?s:null;
+ // A missing sample never earns a green tile. Keep only the last interim
+ // phase for this Tor process and label it explicitly during a delayed read.
+ panel.hidden=!!tone;
+ if(panel.hidden)lastPhase=null;
+ else{
+  var sample=error?lastPhase:s,progress=sample&&sample.bootstrap;
+  var known=Number.isInteger(progress)&&progress>=0&&progress<=100;
+  var title=error&&known?"Last Tor report":known?"Tor bootstrap":"Tor status";
+  id("tor-heading",title+(known?" · "+progress+"%":""));
+  id("tor-phase",known&&progress<100&&sample.tor_summary||error||msg);
+  var meter=one("#tor-meter");
+  meter.hidden=!known;
+  if(known)meter.value=progress;
+  var fields=[];
+  if(sample&&sample.tor_tag)fields.push("TAG="+sample.tor_tag);
+  if(sample&&Number.isInteger(sample.tor_circuit))fields.push("CIRCUIT="+sample.tor_circuit);
+  note("tor-fields",fields.join("  "));
+  var warning=sample&&sample.tor_reason?"REASON="+sample.tor_reason:"";
+  if(warning&&Number.isInteger(sample.tor_count))warning+="  COUNT="+sample.tor_count;
+  if(known&&error)warning=error+(warning?" · "+warning:"");
+  note("tor-diagnostic",warning);
  }
  var e=document.getElementById("tor-observation");
  if(e){
   text(e,msg);e.className="wndr-tor-observation"+tone;
-  e.title=msg+". Only applications set to use the proxy go through Tor.";
+  e.title=error||msg;
  }
  if(one("#Tor-buttons"))one("#Tor-buttons").title=msg;
 }

@@ -65,11 +65,44 @@ static Form *item(Form *a,size_t i){return i<items(a)?json_object_array_get_idx(
 static int panel_tor(void){
     unsigned procs,ports;
     int ok=tor_observe(&procs,&ports);
-    int progress;
-    const char *state=tor_status(ok,procs,ports,&progress);
-    printf("Tor services %s",state);
-    if(progress>=0)printf(" (bootstrap %d%%)",progress);
+    struct tor_sample s;
+    const char *state=tor_status(ok?NULL:"LAN, process or listener scan failed",procs,ports,&s);
+    if(s.error)printf("Tor  %s",s.error);
+    else printf("Tor services %s",state);
+    if(s.progress>=0)printf("  %d%%  %s",s.progress,display(s.summary));
+    if(s.reason[0])printf("  %s",s.reason);
     putchar('\n');
+    return 0;
+}
+/* Ask Tor directly even if Privoxy or the bridge is still starting. */
+static const char *panel_control(enum tor_info what,char *reply,size_t size){
+    unsigned procs;
+    if(!tor_processes(&procs))return "Process scan incomplete";
+    if(proxy_conflict)return "Conflicting proxy processes";
+    if(!(procs&PROC_TOR)||!tor_leader)return "Tor is not running";
+    return tor_getinfo(what,reply,size);
+}
+static int panel_tor_detail(int watch){
+    char reply[2048],last[2048]="";
+    do{
+        const char *error=panel_control(TOR_DETAIL,reply,sizeof reply);
+        if(error){
+            if(!watch)return problem(error);
+            if(strcmp(error,last))problem(error);
+            snprintf(last,sizeof last,"%s",error);
+        }else if(strcmp(reply+8,last)){
+            /* Omit the authentication acknowledgement. Keep Tor's field names,
+             * values and result code. Never send terminal escapes to the UART. */
+            for(char *p=reply+8;*p;p++){
+                unsigned char c=*p;
+                if(c=='\r'&&p[1]=='\n')continue;
+                putchar(c=='\n'||(c>=32&&c<=126)?c:'?');
+            }
+            if(fflush(stdout))return 1;
+            strcpy(last,reply+8);
+        }
+        if(watch)sleep(2);
+    }while(watch);
     return 0;
 }
 static int panel_clients(void){
@@ -212,7 +245,7 @@ static int panel_show(const char *cmd){
     if(!strcmp(cmd,"wan"))return overview(1);
     if(!strcmp(cmd,"clients"))return panel_clients();
     if(!strcmp(cmd,"stats"))return panel_stats(0);
-    if(!strcmp(cmd,"tor"))return panel_tor();
+    if(!strcmp(cmd,"tor"))return panel_tor_detail(0);
     if(!strcmp(cmd,"lan")){
         struct lan_pool p;char name[64],first[16],last[16];
         if(!lan_pool_read(&p,name))return problem("LAN profile unavailable");

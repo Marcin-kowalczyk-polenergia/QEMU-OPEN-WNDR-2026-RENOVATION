@@ -483,12 +483,20 @@ static int proc_scan(FILE *out){
     unsigned found;
     int incomplete=!service_processes(&found);
     unsigned mask;int listeners=tor_listeners(&mask);
-    int progress;
-    const char *state=tor_status(!incomplete&&listeners,found,mask,&progress);
+    struct tor_sample s;
+    const char *error=incomplete?"Process scan incomplete":!listeners?"Listener scan incomplete":NULL;
+    const char *state=tor_status(error,found,mask,&s);
     fprintf(out,"{\"schema\":1,\"tor\":%s,\"privoxy\":%s,"
         "\"tor_state\":\"%s\",\"bootstrap\":",found&PROC_TOR?"true":"false",
         found&PROC_PROXY?"true":"false",state);
-    if(progress<0)fputs("null",out);else fprintf(out,"%d",progress);
+    if(s.progress<0)fputs("null",out);else fprintf(out,"%d",s.progress);
+    fputs(",\"tor_error\":",out);q(s.error);
+    fputs(",\"tor_tag\":",out);q(*s.tag?s.tag:NULL);
+    fputs(",\"tor_summary\":",out);q(*s.summary?s.summary:NULL);
+    fputs(",\"tor_reason\":",out);q(*s.reason?s.reason:NULL);
+    fputs(",\"tor_count\":",out);if(*s.count)fprintf(out,"%lu",strtoul(s.count,NULL,10));else fputs("null",out);
+    fputs(",\"tor_circuit\":",out);if(s.circuit<0)fputs("null",out);else fprintf(out,"%d",s.circuit);
+    fprintf(out,",\"tor_pid\":%u",tor_leader);
     fprintf(out,",\"lan_dhcp\":%s,\"wan_dhcp\":%s,\"scan_incomplete\":%s,"
         "\"listener_ok\":%s,\"listener_mask\":%u,\"tcp4_mask\":%u,\"tcp6_mask\":%u}\n",
         found&PROC_LAN?"true":"false",found&PROC_WAN?"true":"false",incomplete?"true":"false",

@@ -122,16 +122,11 @@ invalid:
 
 static int panel_circuits(const char *host)
 {
-    unsigned procs;
-    if(!tor_processes(&procs)||proxy_conflict)return problem("cannot identify supervised Tor");
-    if(!(procs&PROC_TOR))return problem("Tor is not running");
-    int fd=socket(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK,0);
-    if(fd<0)return problem("Tor control socket unavailable");
     size_t cap=128*1024;
     char *reply=malloc(cap);
-    int ok=reply&&!tor_getinfo(fd,TOR_CIRCUITS,reply,cap);
-    close(fd);
-    int rc=ok?tor_rows(reply,host):problem("Tor circuit list unavailable or too large");
+    if(!reply)return problem("out of memory");
+    const char *error=panel_control(TOR_CIRCUITS,reply,cap);
+    int rc=error?problem(error):tor_rows(reply,host);
     free(reply);
     return rc;
 }
