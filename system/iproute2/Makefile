@@ -20,7 +20,7 @@ TC_OBJ := $(addprefix work/tc-obj/,$(notdir $(TC_SRC:.c=.o)))
 APP := --dynamic-linker=/lib/ld-uClibc.so.0 link/crt1.o link/crti.o link/crtbegin.o
 SO := -shared link/crti.o link/crtbeginS.o
 END := link/libgcc.a link/libgcc_s.so $(RUNTIME)/libc.so.0 --end-group
-LD := $(CROSS)ld -m elf32ltsmip -rpath-link $(RUNTIME)
+LD := $(CROSS)ld -m elf32ltsmip -z noexecstack -rpath-link $(RUNTIME)
 FILES := ip tc q_netem.so
 OUT := $(addprefix work/out/,$(FILES))
 
