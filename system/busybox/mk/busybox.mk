@@ -50,7 +50,7 @@ $(addprefix $(BB)/,$(ARCHIVES)): $(BB)/%/lib.a: $(BB).ready $$(addprefix $(BB)/$
 objects: $(BBENTRY) $(BBLIBS)
 $(BB)/busybox_unstripped: $(BBENTRY) $(BBLIBS) work/startup.ready work/libc.ready
 	cd $(BB) && $(CROSS)gcc -B$(LINK)/ -Wl,-rpath-link,$(LINK) \
-	   -o busybox_unstripped \
+	   -o busybox_unstripped -Wl,-z,noexecstack \
 	   -Wl,--warn-common -Wl,--sort-common -Wl,--gc-sections \
 	   -Wl,--start-group $(APPLET) $(ARCHIVES) $(PLACEHOLDERS) -Wl,--end-group \
 	   -Wl,--start-group -lcrypt -Wl,--end-group
