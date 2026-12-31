@@ -47,6 +47,9 @@ fw-source_LINK := -O2 -fno-strict-aliasing
 .PHONY: relink
 relink: $(addprefix $(OUT)/,$(STATIC_PROGRAMS))
 
+# Request a non-executable stack when linking the static glibc programs.
+$(addprefix $(OUT)/,$(GNU_STATIC)): EXTRA_LINK := -Wl,-z,noexecstack
+
 # Use the guest C library and its startup files for the four small utilities.
 $(addprefix $(OUT)/,$(UCLIBC_STATIC)): EXTRA_LINK := -B$(UCLIBC)/lib/ $(O32) -mfp32 -s -Wl,--gc-sections
 $(addprefix $(OUT)/,$(UCLIBC_STATIC)): $(addprefix $(UCLIBC)/lib/,libc.a crt1.o crti.o crtn.o)
