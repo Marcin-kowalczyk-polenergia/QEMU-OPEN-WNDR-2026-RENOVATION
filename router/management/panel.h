@@ -31,7 +31,7 @@ static void panel_help(void){
          "  wan release|renew | wan set|dhcp [OPTIONS] | wan static IP/PREFIX GW [OPTIONS]\n"
          "    OPTIONS   dns=auto|IP[,IP]  mac=default|MAC  host=NAME  domain=DOMAIN\n"
          "  backup save|replace | restore check|yes|status    Private console slot\n"
-         "  tor on|off | log filter [MASK] | log clear yes | reboot yes\n"
+         "  tor on|off | tor circuits [HOST] | log filter [MASK] | log clear yes | reboot yes\n"
          "  json state|ports|clients|services|wan|dhcp|config|routes|forwards|logs\n"
          "Writes apply immediately. LAN address changes require the word reboot.\n"
          "Poll stats every 5 to 86400 seconds. Ctrl-C stops polling.");
@@ -83,6 +83,7 @@ static int split_ip(const char *s,char ip[16],char mask[16]){
     return inet_pton(AF_INET,ip,&a)==1&&lan_text(UINT32_MAX<<(32-bits),mask);
 }
 #include "panel-view.h"
+#include "panel-circuits.h"
 #include "panel-set.h"
 #include "panel-connections.h"
 #include "panel-firewall.h"
@@ -105,6 +106,8 @@ static int panel(int n,char **v){
           (!strcmp(v[1],"forwards")||!strcmp(v[1],"routes")||!strcmp(v[1],"config"))))&&!lan_live())
         return problem("no live LAN address, check br0 and the saved LAN profile");
     if(n==1)return panel_show(v[0]);
+    if(n>=2&&!strcmp(v[0],"tor")&&!strcmp(v[1],"circuits"))
+        return n<=3?panel_circuits(n==3?v[2]:NULL):syntax();
     if(n==2&&!strcmp(v[0],"json"))return panel_json(v[1]);
     if(n==2&&!strcmp(v[0],"stats")){
         int interval=decimal(v[1],86400);

@@ -71,6 +71,10 @@ Exclude the router's LAN address so you can still open the panel. Privoxy passes
 
 At the router prompt, `nvram panel tor on` and `nvram panel tor off` operate the same switch. `nvram panel tor` reports the current state. An `OK` after startup means both services are listening. Tor still has to build a circuit.
 
+Run `nvram panel tor circuits` at the console to see the current paths in hop order. Each circuit shows its ID, state, purpose and counts of open and pending streams. Relay names include the first eight characters of their fingerprints. For an onion service, `HS_CLIENT_REND` identifies the client’s rendezvous circuit and `HSCR_JOINED` means the two sides have joined.
+
+To follow one site, run `nvram panel tor circuits check.torproject.org` while the page loads. The filter matches the host Tor currently reports, which can be an IP address. This is a snapshot. A stream can close before you run the command.
+
 ### Connections
 
 The [launcher](run.sh) starts QEMU with outbound IPv4 by default. These examples show access from the host. You can [connect clients](#connect-lan-clients) on any of the four LAN ports in either WAN mode. Warnings about disconnected hubs are normal for unused ports.

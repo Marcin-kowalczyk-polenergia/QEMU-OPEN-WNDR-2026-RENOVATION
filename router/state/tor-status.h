@@ -6,7 +6,9 @@
 #include <poll.h>
 #include <time.h>
 
-static int tor_query(int fd,int *progress)
+enum tor_info { TOR_SUMMARY, TOR_CIRCUITS };
+
+static int tor_getinfo(int fd,enum tor_info what,char *reply,size_t capacity)
 {
     struct sockaddr_un peer={.sun_family=AF_UNIX,.sun_path=TOR_DIR "/control"};
     struct ucred owner;
@@ -26,38 +28,46 @@ static int tor_query(int fd,int *progress)
     if(!ok)return -1;
     char cmd[192]="AUTHENTICATE ";
     for(unsigned i=0;i<32;i++)snprintf(cmd+13+2*i,3,"%02x",cookie[i]);
-    strcat(cmd,"\r\nGETINFO status/circuit-established status/bootstrap-phase\r\n");
+    strcat(cmd,what==TOR_CIRCUITS
+        ?"\r\nGETINFO circuit-status stream-status\r\n"
+        :"\r\nGETINFO status/circuit-established status/bootstrap-phase\r\n");
     ssize_t n=(ssize_t)strlen(cmd);
     if(send(fd,cmd,n,MSG_NOSIGNAL)!=n)return -1;
 
     /* Bound the whole read, even if a reply is fragmented. */
     struct pollfd p={.fd=fd,.events=POLLIN};
     struct timespec begin,now;
-    char reply[2048];
     size_t used=0;
     if(clock_gettime(CLOCK_MONOTONIC,&begin))return -1;
-    while(used<sizeof reply-1){
+    while(used<capacity-1){
         if(clock_gettime(CLOCK_MONOTONIC,&now))return -1;
         long ms=(long)(now.tv_sec-begin.tv_sec)*1000+(now.tv_nsec-begin.tv_nsec)/1000000;
         if(ms<0||ms>=400||poll(&p,1,400-ms)<=0)return -1;
-        n=recv(fd,reply+used,sizeof reply-1-used,0);
-        if(n<=0)return -1;
+        n=recv(fd,reply+used,capacity-1-used,0);
+        if(n<=0||memchr(reply+used,0,(size_t)n))return -1;
         used+=(size_t)n;
         reply[used]=0;
-        if(used<16||strcmp(reply+used-8,"250 OK\r\n"))continue;
-        const char *key="250 OK\r\n250-status/circuit-established=";
-        if(strncmp(reply,key,strlen(key)))return -1;
-        const char *circuit=reply+strlen(key);
-        if((*circuit!='0'&&*circuit!='1')||
-           strncmp(circuit+1,"\r\n250-status/bootstrap-phase=",strlen("\r\n250-status/bootstrap-phase=")))return -1;
-        char *field=strstr(circuit," PROGRESS=");
-        unsigned value;
-        char sep;
-        if(!field||sscanf(field," PROGRESS=%3u%c",&value,&sep)!=2||value>100||sep!=' ')return -1;
-        *progress=(int)value;
-        return *circuit=='1';
+        if(used>=16&&!memcmp(reply+used-8,"250 OK\r\n",8))
+            return memcmp(reply,"250 OK\r\n",8)?-1:0;
     }
     return -1;
+}
+
+static int tor_query(int fd,int *progress)
+{
+    char reply[2048];
+    if(tor_getinfo(fd,TOR_SUMMARY,reply,sizeof reply))return -1;
+    const char *key="250 OK\r\n250-status/circuit-established=";
+    if(strncmp(reply,key,strlen(key)))return -1;
+    const char *circuit=reply+strlen(key);
+    if((*circuit!='0'&&*circuit!='1')||
+       strncmp(circuit+1,"\r\n250-status/bootstrap-phase=",strlen("\r\n250-status/bootstrap-phase=")))return -1;
+    const char *field=strstr(circuit," PROGRESS=");
+    unsigned value;
+    char sep;
+    if(!field||sscanf(field," PROGRESS=%3u%c",&value,&sep)!=2||value>100||sep!=' ')return -1;
+    *progress=(int)value;
+    return *circuit=='1';
 }
 
 static const char *tor_status(int observed,unsigned procs,unsigned ports,int *progress)
