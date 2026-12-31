@@ -7,7 +7,11 @@ In 2014, two people could use the same WNDR4500v2 and take different routes to t
 Polsko-Japońska Wyższa Szkoła Technik Komputerowych (PJWSTK), Warsaw, February 2014.<br>
 Thesis supervisor (*promotor*) — **dr inż. Tomasz Kaszuba**
 
-The thesis is in Polish. In English, the title is *Integrating Tor traffic anonymization and access to .onion services on a Layer 3 switch*.
+[Read the original thesis in Polish (PDF)](PRACAVF.pdf) · [Open Figure 10 (WebP)](Flowchart.webp)
+
+The title translates as *Integrating Tor traffic anonymization and access to .onion services on a Layer 3 switch*.
+
+The thesis and diagram are historical documents outside the scope of the project’s MIT license. See pages 56–57 for the figure and listing credits.
 
 ## Where to start
 
@@ -21,7 +25,7 @@ The thesis is in Polish. In English, the title is *Integrating Tor traffic anony
 
 ## Reading Figure 10
 
-Page 49 refers to Figure 10. Page 50 is blank except for its page number in the original PDF (`PRACAVF.pdf`). The diagram survives separately as `Flowchart.webp`. View it on a white background to see the labels on the arrows. *Tak* means yes and *nie* means no.
+Page 49 refers to Figure 10. In the original PDF, page 50 contains only the page number. Open the [separate diagram](Flowchart.webp) on a white background to see the labels on the arrows. *Tak* means yes and *nie* means no.
 
 - **Top left** — After boot, Boa starts the CGI interface and waits for someone to use the switch.
 - **Left column** — Turning Tor on loads any missing working files and starts the monitor, Tor and Polipo. Tor then builds its first circuits.
