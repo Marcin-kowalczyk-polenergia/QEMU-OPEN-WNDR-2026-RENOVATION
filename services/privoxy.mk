@@ -39,7 +39,7 @@ build/proxy/privoxy: services/src/privoxy_4.2.0.orig.tar.gz services/privoxy.pat
 	patch -d $(privoxy) -p1 -F0 --batch < services/privoxy.patch
 	cd $(privoxy) && autoheader && autoconf
 	cd $(privoxy) && $(proxy_env) CPPFLAGS="-D_GNU_SOURCE -I$(abspath $(pcre))/src" \
-	    LDFLAGS="$(proxy_ld) -L$(abspath $(pcre))/.libs" \
+	    LDFLAGS="$(proxy_ld) -Wl,-z,noexecstack -L$(abspath $(pcre))/.libs" \
 	    ./configure --quiet --host=mipsel-linux-uclibc --build="$$(sh ./config.guess)" \
 	    --prefix=/usr --sysconfdir=/etc/privoxy \
 	    --disable-ipv6-support --disable-toggle --disable-force --disable-fast-redirects \
