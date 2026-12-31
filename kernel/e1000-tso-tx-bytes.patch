@@ -6,11 +6,20 @@ after GRO forwarding. Reuse the TCP header span already computed in
 e1000_xmit_frame(). This keeps the DMA mapping length, offload setup,
 packet counts and queue accounting unchanged.
 
-Based on Linux v6.1.195. SPDX-License-Identifier: GPL-2.0-only
+Originally based on Linux v6.1.195. Applies to Linux v6.1.197.
+SPDX-License-Identifier: GPL-2.0-only
 ---
 diff --git a/drivers/net/ethernet/intel/e1000/e1000_main.c b/drivers/net/ethernet/intel/e1000/e1000_main.c
 --- a/drivers/net/ethernet/intel/e1000/e1000_main.c
 +++ b/drivers/net/ethernet/intel/e1000/e1000_main.c
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-2.0
+ /* Copyright(c) 1999 - 2006 Intel Corporation. */
+-
++/* WNDR4500v2 project, 2026-12-31. Adjusted TSO TX byte accounting. */
+ #include "e1000.h"
+ #include <net/ip6_checksum.h>
+ #include <linux/io.h>
 @@ -2823,7 +2823,7 @@
  			struct e1000_tx_ring *tx_ring,
  			struct sk_buff *skb, unsigned int first,

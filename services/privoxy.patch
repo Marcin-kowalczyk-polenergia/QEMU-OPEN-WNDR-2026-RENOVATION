@@ -6,6 +6,11 @@ count used for logging, and keep the X/Open definition from features.h.
 
 --- a/jcc.c
 +++ b/jcc.c
+@@ -1,3 +1,3 @@
+ /*********************************************************************
+- *
++ * WNDR4500v2 project, 2026-12-30. Adjusted chunk length and read count.
+  * File        :  $Source: /cvsroot/ijbswa/current/jcc.c,v $
 @@ -1523,5 +1523,5 @@
           return CHUNK_STATUS_MISSING_DATA;
        }
@@ -22,6 +27,11 @@ count used for logging, and keep the X/Open definition from features.h.
     assert(to_read != 0);
 --- a/parsers.c
 +++ b/parsers.c
+@@ -1,3 +1,3 @@
+ /*********************************************************************
+- *
++ * WNDR4500v2 project, 2026-12-30. Kept uClibc's X/Open definition.
+  * File        :  $Source: /cvsroot/ijbswa/current/parsers.c,v $
 @@ -49,5 +49,7 @@
   * Convince GNU's libc to provide a strptime prototype.
   */
