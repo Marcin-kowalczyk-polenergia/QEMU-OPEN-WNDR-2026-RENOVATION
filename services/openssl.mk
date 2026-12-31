@@ -22,7 +22,7 @@ build/openssl/src/.configured: services/src/openssl-3.5.10-build.tar.xz services
 # the build and install trees. Default to the release date for the version string.
 $(openssl_src)/apps/openssl $(openssl_libs) &: $(openssl_src)/.configured
 	$(submake) -C $(openssl_src) build_sw \
-	    BIN_LDFLAGS="-static -Wl,--gc-sections" \
+	    BIN_LDFLAGS="-static -Wl,--gc-sections,-z,noexecstack" \
 	    -o OpenSSLConfigVersion.cmake -o openssl.pc \
 	    -o exporters/OpenSSLConfigVersion.cmake -o exporters/openssl.pc \
 	    SOURCE_DATE_EPOCH="$${SOURCE_DATE_EPOCH:-$$(stat -c %Y $(openssl_src)/VERSION.dat)}"

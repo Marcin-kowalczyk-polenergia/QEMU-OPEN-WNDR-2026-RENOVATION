@@ -11,7 +11,7 @@ build/curl/curl: services/src/curl-8.24.0.tar.xz services/curl.mk services/curl-
 	patch -d build/curl/src -p1 < services/curl-linux.patch
 	cd build/curl/src && CC=mipsel-linux-gnu-gcc MANIFEST_TOOL=: FILECMD=file PKG_CONFIG=/bin/false \
 	    CFLAGS="-Os -march=mips32 -ffunction-sections -fdata-sections" \
-	    LDFLAGS="-static -Wl,--gc-sections" LIBS="-latomic -lpthread" \
+	    LDFLAGS="-static -Wl,--gc-sections,-z,noexecstack" LIBS="-latomic -lpthread" \
 	    ./configure --quiet --build="$$(sh config.guess)" --host=mipsel-linux-gnu --prefix=/usr \
 	    --enable-static --disable-shared --disable-dependency-tracking --disable-docs --disable-manual \
 	    --with-openssl="$(abspath build/openssl)" --with-zlib="$(abspath build/zlib)" \

@@ -14,7 +14,7 @@ $(tor_commands) &: services/src/tor-0.4.9.18.tar.gz services/tor.mk services/tor
 	# Python is only used for upstream tests. The MIPS build needs 64-bit atomics.
 	cd build/tor/src && CC=mipsel-linux-gnu-gcc PKG_CONFIG=/bin/false tor_cv_PYTHON='' \
 	    CFLAGS="-Os -march=mips32 -ffunction-sections -fdata-sections" \
-	    LDFLAGS="-static -Wl,--gc-sections" LIBS="-latomic -pthread" \
+	    LDFLAGS="-static -Wl,--gc-sections,-z,noexecstack" LIBS="-latomic -pthread" \
 	    ./configure --quiet --build="$$(sh config.guess)" --host=mipsel-linux-gnu \
 	    --prefix=/usr --sysconfdir=/etc --localstatedir=/var --enable-static-tor \
 	    --with-openssl-dir="$(abspath build/openssl)" --with-libevent-dir="$(abspath build/libevent)" \
