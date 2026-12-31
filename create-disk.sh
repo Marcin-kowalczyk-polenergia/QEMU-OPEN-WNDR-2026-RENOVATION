@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Create a blank settings disk once, beside the launcher.
+export PATH="${PATH:-/usr/bin:/bin}:/usr/sbin:/sbin"
 set -eu
 [ "$#" -eq 0 ] || { echo 'Usage: ./create-disk.sh' >&2; exit 2; }
 CDPATH= cd -P -- "$(dirname -- "$0")"

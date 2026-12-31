@@ -95,8 +95,6 @@ The [launcher](run.sh) starts QEMU with outbound IPv4 by default. These examples
 <details>
 <summary>Startup problems, WSL and address conflicts</summary>
 
-If the shell cannot find `mkfs.ext4` or `debugfs` after installing `e2fsprogs`, include the system tools with `export PATH="$PATH:/usr/sbin:/sbin"`.
-
 The host connection needs a writable `/dev/net/tun`. The router assigns the host a DHCP lease on `wndr0`. The [lease script](lan-lease.sh) applies the address and subnet only. The host keeps its default route and DNS because QEMU uses that connection for the WAN.
 
 If the panel does not open, check `nvram panel lan` in the guest and `ip -4 addr show wndr0` on the host. With factory settings, `ip route get 192.168.1.1` should show `dev wndr0` and the leased source address. Exclude the router address from any browser proxy.

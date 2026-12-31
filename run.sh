@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Run a finished image. All paths are relative to this script.
+export PATH="${PATH:-/usr/bin:/bin}:/usr/sbin:/sbin"
 set -eu
 CDPATH='' cd -P -- "$(dirname -- "$0")"
 
