@@ -44,7 +44,7 @@ Four smaller programs use the guest [uClibc](../uclibc/COPYING.LIB) and its star
 | --- | --- |
 | `ntpclient` | [Original author and GPL version 2 terms](../ntpclient/README.2000_345) and the dated source changes |
 | `vconfig` | Ben Greear’s source header and [GNU Library GPL version 2](../LGPL-2.0.txt) or later |
-| `bzip2` | [bzip2 1.0.6 license](../bzip2-1.0.6/LICENSE) |
+| `bzip2` | [bzip2 1.0.8 license](../bzip2-1.0.8/LICENSE) |
 | `pci-irqs` | [Restoration license](../MIT.txt) |
 
 ## Changing a library
