@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * LAN-only entry to the existing guest Boa. No static assets, form values,
- * requests or credentials need to be interpreted on the QEMU host. */
+ * The guest serves the management panel on the LAN bridge. */
 #define _GNU_SOURCE
 #include "lan-plan.h"
 #include <arpa/inet.h>
@@ -13,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/prctl.h>
 #include "entropy.h"
 #include <sys/socket.h>
@@ -239,6 +239,29 @@ static void services_get(Request *r,const char *path){
     evhttp_connection_free(c);
     services_done(NULL,NULL);
 }
+/* Map only the files named in routes.h while /router is accessible.
+ * The panel keeps read-only mappings, with no directory or file handles
+ * open when the first LAN request arrives. */
+static int map_pages(void){
+    int dir=open("/router/www",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+    if(dir<0)return -1;
+    for(size_t i=0;i<sizeof pages/sizeof *pages;i++){
+        struct page *p=&pages[i];
+        int fd=openat(dir,p->path+1,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
+        struct stat st;
+        if(fd>=0&&!fstat(fd,&st)&&S_ISREG(st.st_mode)&&st.st_uid==0&&
+           !(st.st_mode&022)&&st.st_size>0&&st.st_size<=MAX_RESPONSE){
+            void *data=mmap(NULL,st.st_size,PROT_READ,MAP_PRIVATE,fd,0);
+            if(data!=MAP_FAILED){
+                p->data=data;
+                p->length=st.st_size;
+            }
+        }
+        if(fd>=0)close(fd);
+        if(!p->data)fprintf(stderr,"Panel file unavailable: %s\n",p->path);
+    }
+    return close(dir);
+}
 static void get(Request *r,const char *path,int auth){
     if(!strcmp(path,"/boot")){boot_reply(r,0);return;}
     if(!strcmp(path,"/"))path="/start.htm";
@@ -248,10 +271,16 @@ static void get(Request *r,const char *path,int auth){
             say(r,401,"Sign in to the router.");return;
         }
     }
+    for(size_t i=0;i<sizeof pages/sizeof *pages;i++){
+        const struct page *p=&pages[i];
+        if(strcmp(path,p->path))continue;
+        if(p->data)reply(r,200,p->type,p->data,p->length);else unavailable(r);
+        return;
+    }
     for(unsigned i=0;i<sizeof paths/sizeof paths[0];i++)if(!strcmp(path,paths[i])){
         if(!strcmp(paths[i],"/cgi-bin/services.cgi")){services_get(r,paths[i]);return;}
         unsigned char *p=NULL;size_t n=read_boa(i,NULL,&p);
-        if(n)reply(r,200,types[i],p,n);else unavailable(r);
+        if(n)reply(r,200,JSON,p,n);else unavailable(r);
         return;
     }
     say(r,404,"Unknown page.");
@@ -339,6 +368,7 @@ int main(int argc,char **argv){
     if(bind(fd,(struct sockaddr*)&a,sizeof a)){
         perror("LAN administration bind on br0 port 80");return 1;
     }
+    if(map_pages()){perror("Panel directory");return 1;}
     fresh(secret);
     const char *file="/router/relay.token";
     int key=open("/router/relay.new",O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC,0400);

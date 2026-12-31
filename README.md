@@ -24,7 +24,7 @@ My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five
 
 The old kernel expected a Broadcom board. Linux 6.1.195 now drives five emulated Ethernet adapters. Four form the LAN bridge and one handles the WAN. Linux routes the packets and performs NAT. There are no emulated radios.
 
-Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. In place of the original `httpd`, Boa now serves the web pages and `lan-admin` handles sign-in.
+Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. The 2014 restoration used Boa in place of the original `httpd`. In this edition, `lan-admin` handles sign-in and serves the pages directly. Boa runs the CGI workers on guest loopback.
 
 I kept the familiar Basic and Advanced tabs and rewrote much of the web interface, including the live status displays and settings forms. New management code handles DHCP, port forwarding, static routes and backups.
 
@@ -280,7 +280,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 
-For a panel change, edit `rootfs/overlay/router/www/`. List any new files in `rootfs/layout`, then run `make ramdisk`. See `make help` for smaller targets.
+For a panel change, edit `rootfs/overlay/router/www/`. Add new files to `rootfs/layout` and list their URLs and content types in [routes.h](router/management/routes.h). Run `make ramdisk` and restart the guest. See `make help` for smaller targets.
 
 ## Licenses
 
