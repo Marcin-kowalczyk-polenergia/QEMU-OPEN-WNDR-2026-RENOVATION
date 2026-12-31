@@ -150,7 +150,7 @@ static const char *tor_status(const char *error,unsigned procs,unsigned ports,st
     s->error=tor_getinfo(TOR_SUMMARY,reply,sizeof reply);
     if(!s->error)s->error=tor_phase(reply,s);
     if(!proxy_local(procs,ports))return "starting";
-    if(s->error)return "unknown";
+    if(s->error)return !strcmp(s->error,"Control timeout")?"delayed":"unknown";
     if(s->progress<100)return "connecting";
     return s->circuit?"ready":"disconnected";
 }

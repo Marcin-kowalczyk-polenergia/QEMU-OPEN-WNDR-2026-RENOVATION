@@ -86,11 +86,13 @@ static int panel_tor_detail(int watch){
     char reply[2048],last[2048]="";
     do{
         const char *error=panel_control(TOR_DETAIL,reply,sizeof reply);
+        unsigned delay=10;
         if(error){
             if(!watch)return problem(error);
             if(strcmp(error,last))problem(error);
             snprintf(last,sizeof last,"%s",error);
         }else if(strcmp(reply+8,last)){
+            delay=5;
             /* Omit the authentication acknowledgement. Keep Tor's field names,
              * values and result code. Never send terminal escapes to the UART. */
             for(char *p=reply+8;*p;p++){
@@ -101,7 +103,7 @@ static int panel_tor_detail(int watch){
             if(fflush(stdout))return 1;
             strcpy(last,reply+8);
         }
-        if(watch)sleep(2);
+        if(watch)sleep(delay);
     }while(watch);
     return 0;
 }

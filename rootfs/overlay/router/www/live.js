@@ -167,26 +167,30 @@ if((home||page==="ADV_home2.htm")&&window.MutationObserver){
  }
 }
 function inView(){return !document.hidden&&!(pane&&pane.hidden);}
-var needWan=false,needState=false,needServices=false,servicesPending=false,serviceTimer=null;
+var needWan=false,needState=false,needServices=false,lastPhase=null;
+// One timer per Home page. Start the gap after the reply, even on failure.
+// A hidden page remembers only that a read is due.
 function refreshServices(){
  if(!inView()){needServices=true;return;}
  needServices=false;
- if(servicesPending)return;
- window.clearTimeout(serviceTimer);
- servicesPending=true;
  req("services",function(s){
-  servicesPending=false;
+  var delay=15000;
+  if(!s||s.tor_error)delay=10000;
+  else if(s.tor_state==="starting"||s.tor_state==="stopping")delay=5000;
+  else if(s.tor_state==="connecting"){
+   var unchanged=lastPhase&&s.tor_pid===lastPhase.tor_pid&&s.bootstrap===lastPhase.bootstrap;
+   delay=unchanged?10000:5000;
+  }
   service(s);
-  if(!s||s.tor_error||["starting","connecting","stopping"].indexOf(s.tor_state)>=0)
-   serviceTimer=window.setTimeout(refreshServices,2000);
+  window.setTimeout(refreshServices,delay);
  });
 }
 function onReturn(){
  if(!inView())return;
  // Coalesce missed ticks. Keep at most one outstanding read per endpoint.
  if(needWan){needWan=false;refreshWan();}
- if(needState){needState=false;refresh();refreshServices();}
- else if(needServices)refreshServices();
+ if(needState){needState=false;refresh();}
+ if(needServices)refreshServices();
 }
 function requestWan(){needWan=true;onReturn();}
 function requestState(){needState=true;onReturn();}
@@ -206,7 +210,6 @@ function refreshWan(){
   }else if(s)fastReads=0;
  });
 }
-var lastPhase=null;
 function service(s){
  var error=!s?"Service request failed":str(s.tor_error);
  var msg="Tor read failed",tone="";
@@ -233,17 +236,15 @@ function service(s){
  if(error==="Control timeout")msg="Tor reply delayed";
  var panel=one("#tor-bootstrap");
  if(s&&(!s.tor||!lastPhase||lastPhase.tor_pid!==s.tor_pid))lastPhase=null;
- if(!error)lastPhase=Number.isInteger(s.bootstrap)&&s.bootstrap>=0&&s.bootstrap<100?s:null;
- // A missing sample never earns a green tile. Keep only the last interim
- // phase for this Tor process and label it explicitly during a delayed read.
+ if(!error)lastPhase=Number.isInteger(s.bootstrap)&&s.bootstrap>=0&&s.bootstrap<=100?s:null;
+ // A previous report can explain a delay, but only a fresh reply earns green.
  panel.hidden=!!tone;
- if(panel.hidden)lastPhase=null;
- else{
+ if(!panel.hidden){
   var sample=error?lastPhase:s,progress=sample&&sample.bootstrap;
   var known=Number.isInteger(progress)&&progress>=0&&progress<=100;
   var title=error&&known?"Last Tor report":known?"Tor bootstrap":"Tor status";
   id("tor-heading",title+(known?" · "+progress+"%":""));
-  id("tor-phase",known&&progress<100&&sample.tor_summary||error||msg);
+  id("tor-phase",known&&(progress<100||error)&&sample.tor_summary||error||msg);
   var meter=one("#tor-meter");
   meter.hidden=!known;
   if(known)meter.value=progress;

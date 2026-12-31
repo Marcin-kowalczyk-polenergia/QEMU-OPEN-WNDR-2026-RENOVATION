@@ -58,7 +58,9 @@ Sign in with `admin` and `password`. Change the password under **Advanced → Ad
 
 ### Use Tor in one application
 
-Tor is off at boot. On **Basic → Home**, click the green check mark under the three linked routers and confirm. During startup, Home shows Tor’s bootstrap percentage, phase, and any reported warning reason and count. **Last Tor report** labels an earlier reading when a fresh reply is delayed. Wait for **Tor circuit ready** before using the proxy.
+Tor is off at boot. On **Basic → Home**, click the green check mark under the three linked routers and confirm. During startup, Home shows Tor’s bootstrap percentage, phase, and any reported warning reason and count. Wait for **Tor circuit ready** before using the proxy.
+
+Home waits at least five seconds after each reply. It waits ten seconds if the bootstrap percentage stays the same or a read fails, and fifteen seconds once ready or stopped. **Last Tor report** marks an earlier reading while Home retries. For a fresh reading at any time, run `nvram panel tor` at the router prompt.
 
 Set the proxy in the application you want to use. With factory settings, choose one of these options.
 
