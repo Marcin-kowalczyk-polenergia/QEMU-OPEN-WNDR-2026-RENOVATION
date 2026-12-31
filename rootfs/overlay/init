@@ -4,12 +4,18 @@ export PATH=/rehost/bin:/bin:/sbin:/usr/bin:/usr/sbin
 BB=/bin/busybox
 # Let the original interactive shell choose its own prompt, even on a failed boot.
 unset PS1
+
+# The panel and BusyBox reboot send TERM. Treat halt (USR1) like
+# poweroff (USR2) so both unmount the settings disk before QEMU exits.
+arm_power() {
+    trap 'request=reboot' TERM
+    trap 'request=poweroff' USR1 USR2
+}
 fail() {
     echo "Router startup failed: $*" >&2
     # Leave failed boots available for a local operator to inspect.
     request=
-    trap 'request=reboot' TERM
-    trap 'request=poweroff' USR2
+    arm_power
     while :; do
         if [ -z "$request" ]; then
             /rehost/platform console </dev/null &
@@ -128,16 +134,7 @@ fi
 set -f  # Split numeric /proc fields without pathname expansion.
 # PID 1 owns the WAN and the management processes. No helper on the
 # host monitors the UART or requests a reset.
-# The original BusyBox reboot applet sends SIGTERM to PID 1 (even with -f
-# on this particular build). The original rc is not running here; implement
-# that lifecycle contract without replacing any original command or CGI.
-# SIGTERM is the GUI and BusyBox reboot request. BusyBox poweroff sends
-# SIGUSR2. Both go through the same guest shutdown and unmount sequence.
 request=
-arm_power() {
-    trap 'request=reboot' TERM
-    trap 'request=poweroff' USR2
-}
 arm_power
 
 # The old BusyBox shell is already PID 1. Track direct children in this
@@ -324,7 +321,7 @@ reset_roles
 start_console
 while :; do
     if [ -n "$request" ]; then
-        trap '' TERM USR2
+        trap '' TERM USR1 USR2
         # Mark shutdown first, so a closing service cannot be restarted by ash.
         : > /router/stopping
         $BB sleep 1

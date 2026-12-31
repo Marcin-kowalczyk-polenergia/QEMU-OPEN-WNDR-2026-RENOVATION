@@ -48,7 +48,7 @@ Start the router as a regular user. The launcher uses `sudo` to create a tempora
 
 Leave the terminal open. When the router assigns an address to the host, open the panel URL printed in the terminal. With factory settings it's <http://192.168.1.1/>. On WSL 2, use Linux Firefox in the same distribution.
 
-The terminal is the router's serial console. Press **Ctrl+C** to interrupt a command such as `ping`. To shut down, type `poweroff` at the guest prompt and wait for QEMU to exit.
+The terminal is the router's serial console. Press **Ctrl+C** to interrupt a command such as `ping`. To shut down, type `poweroff` or `halt` at the guest prompt and wait for QEMU to exit.
 
 Sign in with `admin` and `password`. Change the password under **Advanced → Administration → Set Password**.
 
