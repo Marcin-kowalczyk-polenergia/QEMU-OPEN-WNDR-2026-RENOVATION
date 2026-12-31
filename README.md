@@ -14,7 +14,7 @@ Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-p
 
 ## What's original?
 
-I described the original Tor switch in my engineering thesis in February 2014. [An English guide to the Polish thesis](docs/2014-thesis.md) traces the design from the dashboard to the running services.
+I’m grateful to **Dr Tomasz Kaszuba** for supervising my 2014 engineering thesis at PJWSTK in Warsaw. [An English guide to the Polish thesis](docs/2014-thesis.md) traces the design from the dashboard to the running services.
 
 My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in the [2014 tree](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/tree/v1.0.0/services/helpers). I kept the comments, including this warning about mixing versions.
 

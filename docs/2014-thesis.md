@@ -4,7 +4,8 @@ In 2014, two people could use the same WNDR4500v2 and take different routes to t
 
 **Marcin Kowalczyk**<br>
 *Integracja systemu anonimizacji ruchu sieciowego TOR wraz z technologią dostępową do sieci .ONION na przełączniku warstwy trzeciej*<br>
-Polsko-Japońska Wyższa Szkoła Technik Komputerowych, Warsaw, February 2014. Supervised by Tomasz Kaszuba.
+Polsko-Japońska Wyższa Szkoła Technik Komputerowych (PJWSTK), Warsaw, February 2014.<br>
+Thesis supervisor (*promotor*) — **dr inż. Tomasz Kaszuba**
 
 The thesis is in Polish. In English, the title is *Integrating Tor traffic anonymization and access to .onion services on a Layer 3 switch*.
 
