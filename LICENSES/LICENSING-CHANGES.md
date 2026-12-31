@@ -13,6 +13,10 @@ The bundled Tor 0.4.9.18 source release includes separate [IPFire](https://locat
 
 The wired profile replaces a vendor library and its table of 900 entries. It supplies 45 keys and an empty `os_version`. Explicit settings outside that profile are still stored. The factory listing is shorter.
 
+## HTTPS certificates
+
+The guest includes the [unmodified curl CA extract](https://curl.se/ca/cacert-2026-12-03.pem) from Mozilla's root list. It retains its upstream header and [MPL 2.0 terms](MPL-2.0.txt). The same file supplies the default roots for curl and OpenSSL.
+
 ## System libraries and tools
 
 - The [math classifier](../system/uclibc/classify.c) replaces two files whose original permission terms were unclear. See the [library license](uclibc/COPYING.LIB).

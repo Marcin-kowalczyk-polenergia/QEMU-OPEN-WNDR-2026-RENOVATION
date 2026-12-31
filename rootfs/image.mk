@@ -15,7 +15,8 @@ overlay := $(shell awk '$$3 ~ /^10/ && $$9 ~ /^(rootfs|LICENSES)\// {print $$9}'
 .PHONY: ramdisk
 ramdisk: build/router.cpio
 build/router.cpio: rootfs/layout $(overlay) build/ld.so.cache build/polipo.conf build/host/newc \
-                   build/host/compress $(PRODUCTS) build/.busybox build/.routing $(PROGRAMS) $(CLIENTS)/.built
+                   build/host/compress $(PRODUCTS) build/.busybox build/.routing $(PROGRAMS) $(CLIENTS)/.built \
+                   build/curl/curl build/openssl/openssl
 	build/host/newc < rootfs/layout > build/router.newc
 	build/host/compress < build/router.newc > $@.tmp
 	mv $@.tmp $@

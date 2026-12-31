@@ -13,9 +13,9 @@ CROSS := $(RUNTIME)/compiler/bin/mipsel-linux-uclibc-
 LIBPATH := -B$(CURDIR)/$(S)/support/ -Wl,-rpath-link,$(RUNTIME)/guest/lib
 EVENT := $(CLIENTS)/libevent-2.0.21-stable/libevent-2.0.so.5.1.9
 ZLIB := $(S)/zlib/libz.so.1.2.8
-PROGRAMS := $(addprefix $(S)/bin/,curl openssl tor tor-gencert tor-resolve)
+PROGRAMS := $(addprefix $(S)/bin/,tor tor-gencert tor-resolve)
 .PHONY: services
-services: $(PROGRAMS) $(CLIENTS)/.built
+services: $(PROGRAMS) $(CLIENTS)/.built curl openssl
 
 # Only the archives unpacked by sources.sh and clients.sh belong to this build.
 # Adding a standalone package must leave the historical objects in place.

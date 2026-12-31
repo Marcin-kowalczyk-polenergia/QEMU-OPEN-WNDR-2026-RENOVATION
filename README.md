@@ -145,7 +145,7 @@ The [OpenSSL 3.5.10 archive](services/src/openssl-3.5.10-build.tar.xz) omits the
 
 Run `make -j4 curl` for the [curl 8.24.0](https://curl.se/download/) command at `build/curl/curl`. This [HTTP and HTTPS build](services/curl.mk) keeps cookies disabled and adds explicit proxy support. It links the bundled OpenSSL and zlib statically. The [Linux configuration patch](services/curl-linux.patch) supplies the result of a test that can only run on the target.
 
-The new command is separate from the ramdisk. It looks for a certificate bundle at `/etc/ssl/certs/ca-certificates.crt`. On a test image without that file, pass a trusted CA file with `--cacert`. See the [curl license](LICENSES/curl/COPYING-8.24.0).
+The router ships with the [Mozilla roots published by curl on 3 December 2026](https://curl.se/docs/caextract.html). Both commands use [one PEM bundle](rootfs/overlay/etc/ssl/certs/ca-certificates.crt). To refresh it, replace that file with a current, verified bundle and rebuild the ramdisk. The build never downloads certificates or copies trust settings from the host. See the [curl license](LICENSES/curl/COPYING-8.24.0) and [Mozilla Public License](LICENSES/MPL-2.0.txt).
 
 ### Build Tor
 

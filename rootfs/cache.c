@@ -8,10 +8,8 @@
 
 static const char *const paths[] = {
     "/lib/libz.so.1", "/usr/lib/libz.so.1",
-    "/lib/libssl.so.0.9.7", "/lib/libssl.so",
     "/lib/libpthread.so.0", "/lib/libm.so.0",
     "/usr/lib/libevent-2.0.so.5", "/lib/libdl.so.0",
-    "/lib/libcrypto.so.0.9.7", "/lib/libcrypto.so",
     "/lib/libcrypt.so.0", "/lib/libc.so.0", "/lib/ld-uClibc.so.0"
 };
 enum { count = sizeof(paths) / sizeof(paths[0]) };
