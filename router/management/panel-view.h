@@ -65,10 +65,12 @@ static Form *item(Form *a,size_t i){return i<items(a)?json_object_array_get_idx(
 static int panel_tor(void){
     unsigned procs,ports;
     int ok=tor_observe(&procs,&ports);
-    const char *state=!ok?"unknown":
-        (procs&(PROC_RESPAWN|PROC_POLIPO|PROC_MONITOR))==(PROC_RESPAWN|PROC_POLIPO)?"restarting":
-        (procs&7)==7&&ports==7?"running":procs||ports?"partial":"stopped";
-    printf("Tor services %s\n",state);return 0;
+    int progress;
+    const char *state=tor_status(ok,procs,ports,&progress);
+    printf("Tor services %s",state);
+    if(progress>=0)printf(" (bootstrap %d%%)",progress);
+    putchar('\n');
+    return 0;
 }
 static int panel_clients(void){
     Form *j=snapshot("clients");

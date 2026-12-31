@@ -10,30 +10,35 @@ build:
 include router/router.mk
 include kernel/kernel.mk
 include system/system.mk
-include services/services.mk
+RUNTIME := $(CURDIR)/system/uclibc/work
 include services/privoxy.mk
 include services/openssl.mk
 include services/zlib.mk
 include services/libevent.mk
 include services/curl.mk
 include services/tor.mk
+include services/services.mk
 include rootfs/image.mk
 
 # Check the host tools before starting the compiler build.
 tools :=
-ifneq ($(filter all,$(or $(MAKECMDGOALS),all)),)
+goals := $(or $(MAKECMDGOALS),all)
+ifneq ($(filter all install ramdisk,$(goals)),)
 tools := cc gcc mipsel-linux-gnu-gcc mipsel-linux-gnu-ld bash perl awk m4 bison flex bc patch tar gzip xz bzip2
 endif
-ifneq ($(filter privoxy,$(MAKECMDGOALS)),)
+ifneq ($(filter all install ramdisk services privoxy,$(goals)),)
 tools += autoconf autoheader
 endif
-ifneq ($(filter openssl service-libs curl tor,$(MAKECMDGOALS)),)
+ifneq ($(filter openssl service-libs curl tor services,$(MAKECMDGOALS)),)
 tools += perl tar xz mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-strip
 endif
-ifneq ($(filter zlib libevent service-libs curl tor,$(MAKECMDGOALS)),)
+ifneq ($(filter zlib libevent service-libs curl tor services,$(MAKECMDGOALS)),)
 tools += tar gzip mipsel-linux-gnu-gcc mipsel-linux-gnu-ar mipsel-linux-gnu-ranlib mipsel-linux-gnu-nm
 endif
-ifneq ($(filter curl tor,$(MAKECMDGOALS)),)
+ifneq ($(filter all install ramdisk services curl,$(goals)),)
+tools += file
+endif
+ifneq ($(filter services curl tor,$(MAKECMDGOALS)),)
 tools += patch
 endif
 ifneq ($(strip $(tools)),)
@@ -77,7 +82,7 @@ help:
 	@echo '               Or build just management, network or utilities'
 	@echo 'make runtime   Build the guest C library and its compiler'
 	@echo 'make system    Build the C runtime, BusyBox and routing tools'
-	@echo 'make services  Build the historical applications and libraries'
+	@echo 'make services  Build Tor, Privoxy, curl, OpenSSL and Wake-on-LAN'
 	@echo 'make privoxy   Build the MIPS proxy separately (requires GNU Autoconf)'
 	@echo 'make openssl   Build OpenSSL 3.5 and its MIPS libraries in build/openssl/'
 	@echo 'make zlib      Build the static MIPS compression library in build/zlib/'

@@ -14,8 +14,10 @@
 #ifndef STATE_ROOT
 #define STATE_ROOT ""
 #endif
-enum { PROC_TOR=1, PROC_POLIPO=2, PROC_MONITOR=4, PROC_RESPAWN=8,
-       PROC_LAN=16, PROC_WAN=32, PROC_TOR_GROUP=15 };
+#include "proxy.h"
+enum { PROC_TOR=1, PROC_PROXY=2, PROC_LAN=16, PROC_WAN=32, PROC_TOR_GROUP=3 };
+static unsigned tor_leader;
+static int proxy_conflict;
 
 static int proc_disappeared(DIR *d,const char *name,int err){
     struct stat st;
@@ -24,15 +26,16 @@ static int proc_disappeared(DIR *d,const char *name,int err){
 }
 static unsigned service_bit(const char *name){
     if(!strcmp(name,"tor"))return PROC_TOR;
-    if(!strcmp(name,"polipo"))return PROC_POLIPO;
-    if(!strcmp(name,"tor-monitor"))return PROC_MONITOR;
-    if(!strcmp(name,"tor-respawn"))return PROC_RESPAWN;
+    if(!strcmp(name,"privoxy"))return PROC_PROXY;
     if(!strcmp(name,"udhcpd"))return PROC_LAN;
     if(!strcmp(name,"udhcpc"))return PROC_WAN;
     return 0;
 }
 static int service_processes(unsigned *mask){
     *mask=0;
+    tor_leader=0;
+    proxy_conflict=0;
+    unsigned groups[2]={0,0};
     DIR *d=opendir(STATE_ROOT "/proc");
     if(!d)return 0;
     int ok=1,init_seen=0;
@@ -68,9 +71,24 @@ static int service_processes(unsigned *mask){
         if(!strcmp(name,"1"))init_seen=1;
         *right=0;
         unsigned bit=service_bit(left+1);
-        if(bit&*mask&(PROC_TOR|PROC_POLIPO|PROC_MONITOR))ok=0;
+        if(bit&PROC_TOR_GROUP){
+            /* uClibc LinuxThreads shows workers as separate processes.
+               Count the session leader supervised by init exactly once. */
+            unsigned pid,ppid,group;
+            if(sscanf(line,"%u",&pid)!=1||sscanf(right+4,"%u %u",&ppid,&group)!=2){
+                ok=0;continue;
+            }
+            unsigned *seen=&groups[bit==PROC_PROXY];
+            if(!group||(*seen&&*seen!=group))proxy_conflict=1;
+            *seen=group;
+            if(pid!=group)continue;
+            if(ppid!=1||(*mask&bit))proxy_conflict=1;
+            if(bit==PROC_TOR)tor_leader=pid;
+        }
         *mask|=bit;
     }
+    if((groups[0]&&!(*mask&PROC_TOR))||(groups[1]&&!(*mask&PROC_PROXY)))
+        proxy_conflict=1;
     closedir(d);
     return ok&&init_seen;
 }

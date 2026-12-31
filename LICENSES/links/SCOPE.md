@@ -1,4 +1,12 @@
-# Notices for curl, OpenSSL and Tor
+# Network services
+
+The 2026 image uses [Privoxy 4.2.0](../privoxy/LICENSE) with [PCRE2](../pcre2/LICENCE.md) and the guest uClibc. See [the build rules and MIPS options](../../services/privoxy.mk), [Privoxy authors](../privoxy/AUTHORS) and [the MIPS patch](../../services/privoxy.patch).
+
+The [curl command](../curl/COPYING-8.24.0) and [Tor suite](../tor/Tor-0.4.9.18.txt) use static builds of [OpenSSL 3.5.10](../openssl/LICENSE.txt) and [zlib 1.4](../zlib/LICENSE). Tor also uses [libevent 2.1.13](../management/libevent-LICENSE.txt). The component archives and notices are under [services/src](../../services/src/). See the [toolchain notes](../toolchain/STATIC.md) for the MIPS runtime and the [certificate note](../LICENSING-CHANGES.md#https-certificates) for the trust store.
+
+## Historical service builds
+
+The following records refer to the [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/tree/v1.0.0), which used different versions and link options.
 
 | Files | Source and notices to keep |
 | --- | --- |

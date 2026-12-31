@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Tor proxy unavailable</title>
+<h1>Privoxy could not reach this site through Tor</h1>
+<p>Check the Tor status on the router's Home page. If it is still connecting, wait for a circuit and try again.</p>
+<p>The proxy will not retry the request over the direct connection.</p>
+</html>

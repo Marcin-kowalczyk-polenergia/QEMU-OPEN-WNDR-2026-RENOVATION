@@ -187,6 +187,7 @@ launch() {
             boa) export TMP=/router/tmp; exec /router/bin/boa-local -c /router -d ;;
             admin) exec /router/bin/lan-admin ;;
             probe) exec /router/bin/router-wan-probe --watch ;;
+            tor|privoxy) exec /router/bin/router-control proxy-start "$1" ;;
         esac
         exit 1
     ) </dev/null >/dev/console 2>&1 &
@@ -194,7 +195,7 @@ launch() {
     born=
     if child_stat "$pid"; then born=$tick; fi
 }
-# Three independent failure counts. Never wait for a live service here.
+# Independent failure counts. Never wait for a live service here.
 # Leave the console, WAN and other services available during recovery.
 watch() {
     pid=$2 born=$3 bad=$4 good=$5
@@ -227,20 +228,59 @@ services() {
     probe=$pid probe_tick=$born probe_bad=$bad probe_good=$good
     watch admin "$admin" "$admin_tick" "$admin_bad" "$admin_good"
     admin=$pid admin_tick=$born admin_bad=$bad admin_good=$good
+    # The switch is deliberately volatile. An outage never changes routing.
+    if [ -f /router/tor.enabled ]; then
+        if [ ! -f /router/tor.active ]; then : > /router/tor.active || return; fi
+        watch tor "$tor" "$tor_tick" "$tor_bad" "$tor_good"
+        tor=$pid tor_tick=$born tor_bad=$bad tor_good=$good
+        watch privoxy "$proxy" "$proxy_tick" "$proxy_bad" "$proxy_good"
+        proxy=$pid proxy_tick=$born proxy_bad=$bad proxy_good=$good
+        if [ "$tor_bad" -gt 3 ] || [ "$proxy_bad" -gt 3 ]; then
+            : > /router/tor.failed
+            $BB rm -f /router/tor.enabled
+        fi
+    fi
+    if [ -f /router/tor.active ] && [ ! -f /router/tor.enabled ]; then
+        # Drain only these two roles. The console and other services stay up.
+        sig=TERM
+        if [ "$drain" -ge 5 ]; then sig=KILL; fi
+        proxy_signal "$sig"
+        drain=$((drain+1))
+        if ! proxy_alive; then
+            reap "$tor" "$tor_tick"
+            reap "$proxy" "$proxy_tick"
+            reset_proxy
+            $BB rm -f /router/tor.active
+        fi
+    fi
+}
+proxy_signal() {
+    service_signal "$proxy" "$proxy_tick" "$1"
+    service_signal "$tor" "$tor_tick" "$1"
+}
+proxy_alive() {
+    ! ended "$tor" "$tor_tick" || ! ended "$proxy" "$proxy_tick"
+}
+reset_proxy() {
+    tor= tor_tick= tor_bad=0 tor_good=0
+    proxy= proxy_tick= proxy_bad=0 proxy_good=0 drain=0
 }
 service_signal() {
     if alive "$1" "$2"; then kill "-$3" "$1" 2>/dev/null || :; fi
 }
 signal_all() {
+    proxy_signal "$1"
     service_signal "$admin" "$admin_tick" "$1"
     service_signal "$boa" "$boa_tick" "$1"
     service_signal "$probe" "$probe_tick" "$1"
 }
 services_alive() {
+    proxy_alive ||
     ! ended "$admin" "$admin_tick" || ! ended "$boa" "$boa_tick" ||
         ! ended "$probe" "$probe_tick"
 }
 reset_roles() {
+    reset_proxy
     admin= boa= probe=
     admin_tick= boa_tick= probe_tick=
     admin_good=0 boa_good=0 probe_good=0
@@ -256,6 +296,8 @@ stop_services() {
         $BB sleep 1
     fi
     if services_alive; then echo 'Service shutdown incomplete' >&2; return 1; fi
+    reap "$tor" "$tor_tick"
+    reap "$proxy" "$proxy_tick"
     reap "$admin" "$admin_tick"
     reap "$boa" "$boa_tick"
     reap "$probe" "$probe_tick"
@@ -299,6 +341,7 @@ while :; do
             $BB rm -f /router/stopping
             continue
         fi
+        $BB rm -f /router/tor.enabled /router/tor.active /router/tor.failed
         echo 0 > /proc/sys/net/ipv4/ip_forward || :
         /rehost/lan-dhcp-service stop || echo 'LAN shutdown incomplete' >&2
         /router/bin/router-control wan-shutdown || echo 'WAN shutdown incomplete' >&2

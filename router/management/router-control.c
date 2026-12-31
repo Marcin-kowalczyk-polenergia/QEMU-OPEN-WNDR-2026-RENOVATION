@@ -157,6 +157,7 @@ static int direct_action(const char *lockpath){
     headers(1);puts("{\"schema\":1,\"accepted\":true}");return 0;
 }
 #include "panel.h"
+#include "proxy-start.h"
 int main(int argc,char **argv){
     if(argc>=2&&!strcmp(argv[1],"panel"))return panel(argc-2,argv+2);
     if(getuid()!=SERVER_UID||geteuid()!=SERVER_UID)return unavailable();
@@ -172,6 +173,7 @@ int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"lan-check"))
         return lan_start_file(stdout)&&!fflush(stdout)&&!ferror(stdout)?0:1;
     if(!lan_live())return 1;
+    if(argc==3&&!strcmp(argv[1],"proxy-start"))return proxy_start(argv[2]);
     if(argc==2&&!strcmp(argv[1],"forwards-boot"))return pf_boot()?0:1;
     if(argc==2&&!strcmp(argv[1],"forwards"))return direct_read('J');
     if(argc==2&&(!strcmp(argv[1],"forwards-up")||!strcmp(argv[1],"forwards-down"))){

@@ -1,8 +1,8 @@
-# Static programs in the 2014 restoration
+# Static programs for the router
 
 ## Programs linked with glibc
 
-These eight programs use the GNU C Library from the installed MIPS cross compiler. The library is copyright Free Software Foundation, Inc. and the contributors listed in the applicable notices. The [GNU Lesser General Public License, version 2.1](LGPL-2.1.txt) or later applies, subject to the notices in individual files.
+The eight router programs in the table below use the GNU C Library from the installed MIPS cross compiler. The library is copyright Free Software Foundation, Inc. and the contributors listed in the applicable notices. The [GNU Lesser General Public License, version 2.1](LGPL-2.1.txt) or later applies, subject to the notices in individual files.
 
 - Debian 13 uses [glibc 2.40](glibc-2.40-NOTICES.txt). Keep the Debian copyright records for [glibc](debian-glibc-copyright.txt) and the [GCC 14 runtime](debian-gcc-14-copyright.txt).
 - Ubuntu 22.04 uses [glibc 2.35](glibc-2.35-NOTICES.txt). Keep the [Ubuntu copyright record](ubuntu-glibc-copyright.txt).
@@ -12,6 +12,10 @@ Both distributions retain an older version number in the first sentence of their
 The two management programs also contain GNU Nettle 3.8.1. This build uses the LGPL version 3 option on the selected dual-licensed files. Preserve the alternatives in the sources. See [LGPL version 3](../management/LGPL-3.0.txt), [GPL version 3](GPL-3.0.txt) and [the Nettle credits](../management/nettle-copyright.txt).
 
 The sources in `router/libraries/` are the units and headers used from json-c 0.16-2, Nettle 3.8.1-2 and libevent 2.1.12-stable-8, including their Debian changes and MIPS configuration headers. The local Makefile builds them with the same cross compiler as the programs. The C library and compiler runtime come from the installed cross toolchain. Check those versions when preparing distribution materials.
+
+### Service commands
+
+The 2026 `curl`, `openssl`, `tor`, `tor-resolve` and `tor-gencert` commands also link the MIPS toolchain's glibc statically. Their build rules and archives live in [services](../../services/). They are separate from the router objects handled by `router/link.mk`. To change the service libraries, rebuild the affected [components](../../README.md#rebuild-one-service) from source with the replacement libraries and matching toolchain. See the [service notices](../links/SCOPE.md).
 
 ## Which terms go with each program
 

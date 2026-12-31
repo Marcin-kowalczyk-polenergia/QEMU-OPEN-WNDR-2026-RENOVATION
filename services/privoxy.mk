@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Keep the optional proxy outside build/services and the running image.
+# Privoxy and Wake-on-LAN share the guest headers and startup objects.
 proxy_sdk := build/service-sdk
 proxy_cc := $(abspath $(proxy_sdk)/compiler/bin)/mipsel-linux-uclibc-
 proxy_flags := -Os -g -std=gnu99 -fno-strict-aliasing -fdata-sections -ffunction-sections

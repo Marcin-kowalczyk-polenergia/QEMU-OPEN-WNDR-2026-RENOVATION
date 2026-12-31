@@ -199,17 +199,30 @@ function refreshWan(){
 }
 function service(s){
  var msg="Tor status unknown",tone="";
- var known=s&&["tor","polipo","monitor","scan_incomplete"].every(function(k){return typeof s[k]==="boolean";});
- if(known&&!s.scan_incomplete&&s.listener_ok===true&&Number.isInteger(s.listener_mask)&&s.listener_mask>=0&&s.listener_mask<=7){
-  if(s.tor_respawn===true&&s.polipo&&!s.monitor)msg="Tor restarting";
-  else if(s.tor&&s.polipo&&s.monitor&&s.listener_mask===7){msg="Tor services running";tone=" wndr-tor-running";}
-  else if(s.listener_mask||s.tor||s.polipo||s.monitor||s.tor_respawn===true)msg="Tor services incomplete";
-  else if(s.tor_respawn===false){msg="Tor services stopped";tone=" wndr-tor-stopped";}
+ if(s&&s.scan_incomplete===false&&s.listener_ok===true){
+  var local=s.tor===true&&s.privoxy===true&&s.listener_mask===7;
+  switch(s.tor_state){
+   case "ready":
+    if(local&&s.bootstrap===100){msg="Tor circuit ready";tone=" wndr-tor-running";}
+    break;
+   case "connecting":
+    if(local&&Number.isInteger(s.bootstrap)&&s.bootstrap>=0&&s.bootstrap<100)msg="Tor connecting "+s.bootstrap+"%";
+    break;
+   case "stopped":
+    if(s.tor===false&&s.privoxy===false&&s.listener_mask===0){msg="Tor services stopped";tone=" wndr-tor-stopped";}
+    break;
+   case "starting":msg="Tor starting";break;
+   case "stopping":msg="Tor stopping";break;
+   case "disconnected":msg="Tor disconnected";break;
+   case "failed":msg="Tor startup failed";break;
+   case "conflict":msg="Tor service conflict";break;
+   case "partial":msg="Tor services incomplete";break;
+  }
  }
  var e=document.getElementById("tor-observation");
  if(e){
   text(e,msg);e.className="wndr-tor-observation"+tone;
-  e.title=msg+". This checks local processes and listening ports only. Tor circuit connectivity is unverified.";
+  e.title=msg+". Only applications set to use the proxy go through Tor.";
  }
  if(one("#Tor-buttons"))one("#Tor-buttons").title=msg;
 }

@@ -478,14 +478,20 @@ static void uptime_json(void){
 }
 #include "service-processes.h"
 #include "tor-listeners.h"
+#include "tor-status.h"
 static int proc_scan(FILE *out){
     unsigned found;
     int incomplete=!service_processes(&found);
     unsigned mask;int listeners=tor_listeners(&mask);
-    fprintf(out,"{\"schema\":1,\"tor\":%s,\"polipo\":%s,\"monitor\":%s,"
-        "\"lan_dhcp\":%s,\"wan_dhcp\":%s,\"scan_incomplete\":%s,\"tor_respawn\":%s,\"listener_ok\":%s,\"listener_mask\":%u,\"tcp4_mask\":%u,\"tcp6_mask\":%u}\n",
-        found&PROC_TOR?"true":"false", found&PROC_POLIPO?"true":"false",found&PROC_MONITOR?"true":"false",
-        found&PROC_LAN?"true":"false",found&PROC_WAN?"true":"false",incomplete?"true":"false",found&PROC_RESPAWN?"true":"false",
+    int progress;
+    const char *state=tor_status(!incomplete&&listeners,found,mask,&progress);
+    fprintf(out,"{\"schema\":1,\"tor\":%s,\"privoxy\":%s,"
+        "\"tor_state\":\"%s\",\"bootstrap\":",found&PROC_TOR?"true":"false",
+        found&PROC_PROXY?"true":"false",state);
+    if(progress<0)fputs("null",out);else fprintf(out,"%d",progress);
+    fprintf(out,",\"lan_dhcp\":%s,\"wan_dhcp\":%s,\"scan_incomplete\":%s,"
+        "\"listener_ok\":%s,\"listener_mask\":%u,\"tcp4_mask\":%u,\"tcp6_mask\":%u}\n",
+        found&PROC_LAN?"true":"false",found&PROC_WAN?"true":"false",incomplete?"true":"false",
         listeners?"true":"false",mask,tcp4_mask,tcp6_mask);
     return ferror(out)?1:0;
 }

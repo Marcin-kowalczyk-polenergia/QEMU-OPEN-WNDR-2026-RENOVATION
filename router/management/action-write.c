@@ -48,7 +48,7 @@ static int run_fixed_status(const char *p,const char *arg,const char *arg2,unsig
     if(!regular_root_exec(p)){fprintf(stderr,"fixed helper %s rejected (missing, owner, mode or execute permission)\n",p);return 0;}
     pid_t pid=fork();if(pid<0){fprintf(stderr,"fixed helper %s fork failed: errno=%d\n",p,errno);return 0;}
     if(!pid){
-        int helper_log=!strcmp(p,"/usr/sbin/tor-enable")||!strcmp(p,"/usr/sbin/tor-disable")||!strcmp(p,"/rehost/lan-dhcp-service")||!strcmp(p,"/router/wan-profile");
+        int helper_log=!strcmp(p,"/rehost/lan-dhcp-service")||!strcmp(p,"/router/wan-profile");
         setpgid(0,0);
         sigset_t empty;sigemptyset(&empty);
         if(sigprocmask(SIG_SETMASK,&empty,NULL))_exit(126);
@@ -223,41 +223,47 @@ static int tor_processes(unsigned *mask){
     return ok;
 }
 #include "tor-listeners.h"
+#include "tor-status.h"
 static unsigned seen_procs,seen_ports;
 static const char *tor_result;
 static int tor_observe(unsigned *procs,unsigned *ports){
     *procs=0;*ports=0;
+    if(!lan_now.ip&&!lan_live())return 0;
     int process_ok=tor_processes(procs),port_ok=tor_listeners(ports);
     seen_procs=*procs;seen_ports=*ports;
     return process_ok&&port_ok;
 }
 static int tor_action(int enable){
     unsigned procs,ports;
-    const char *op=enable?"enable":"disable";
+    /* The action lock serializes changes. Only PID 1 signals its children. */
     tor_result="observation";
-    if(!tor_observe(&procs,&ports))return 0;
-    tor_result="confirmed";
-    if(enable&&(procs&7)==7&&ports==7)return 1;
-    if(!enable&&!procs&&!ports)return 1;
-    /* Do not launch duplicates or take over unexpected port holders.
-       Explicit Disable can recover a partial startup. */
-    if(enable&&(procs||ports)){
+    int observed=tor_observe(&procs,&ports);
+    if(enable){
+        if(!observed)return 0;
         tor_result="partial";
-        fputs("Tor enable refused: existing partial service or port state; disable first\n",stderr);
-        return 0;
-    }
-    int rc=run_fixed(enable?"/usr/sbin/tor-enable":"/usr/sbin/tor-disable",NULL,NULL,20);
-    for(unsigned i=0;i<=12;i++){
-        int observed=tor_observe(&procs,&ports);
-        tor_result=!observed?"observation":!rc?"helper":"timeout";
-        if(observed&&(enable?((procs&7)==7&&ports==7):(!procs&&!ports))){
-            tor_result=rc?"confirmed":"helper";
-            return rc;
+        if(proxy_conflict||!access(PROXY_FAILED,F_OK)||!access("/router/stopping",F_OK))return 0;
+        if(access(PROXY_REQUEST,F_OK)){
+            if(errno!=ENOENT||procs||ports||!access(PROXY_ACTIVE,F_OK))return 0;
+            int fd=open(PROXY_REQUEST,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
+            if(fd<0)return 0;
+            close(fd);
         }
-        if(i<12)sleep(1);
+    }else{
+        if(unlink(PROXY_REQUEST)&&errno!=ENOENT)return 0;
+        if(unlink(PROXY_FAILED)&&errno!=ENOENT)return 0;
     }
-    /* An uncertain observation must never trigger the opposite action. */
-    fprintf(stderr,"Tor %s not confirmed (%s). No automatic reversal.\n",op,tor_result);
+    for(unsigned i=0;i<=48;i++){
+        observed=tor_observe(&procs,&ports);
+        tor_result=observed?"timeout":"observation";
+        if(enable&&!access(PROXY_FAILED,F_OK)){tor_result="failed";return 0;}
+        if(observed&&!proxy_conflict){
+            int up=proxy_local(procs,ports)&&!access(PROXY_ACTIVE,F_OK);
+            int down=!procs&&!ports&&access(PROXY_ACTIVE,F_OK)&&errno==ENOENT;
+            if(enable?up:down){tor_result="confirmed";return 1;}
+        }
+        if(i<48)usleep(250000);
+    }
+    /* Leave unexpected listeners alone, even on an explicit stop. */
     return 0;
 }
 static int reboot_environment(void){

@@ -189,15 +189,15 @@
                             var details=one('#tor-detail'),msg='The router did not return a confirmed result. Check Home before retrying.';
                             if(r&&r.schema===1&&Number.isInteger(r.process_mask)&&Number.isInteger(r.listener_mask)){
                                 if(r.reason==='observation')msg='The router could not read the full service status.';
-                                else if(op==='tor-enable'&&(r.process_mask&8)){
-                                    msg='The Tor restart helper is active. Check Home again when it finishes.';
-                                }else {
+                                else if(r.reason==='failed')msg='Startup failed. Disable the services before trying again.';
+                                else if(r.listener_mask&8)msg='Another listener is using a proxy port. Check the router console.';
+                                else {
                                     var missing=[],enable=op==='tor-enable';
                                     function check(mask,names){names.forEach(function(name,i){if(Boolean(mask&(1<<i))!==enable)missing.push(name);});}
-                                    check(r.process_mask,enable?['Tor','Polipo','monitor']:['Tor','Polipo','monitor','respawn']);
-                                    check(r.listener_mask,['SOCKS 9048','HTTP proxy 9049','Control 9051']);
-                                    msg=missing.length?(enable?'Missing at last check — ':'Still active — ')+missing.join(', ')+'.':'The startup or shutdown script reported an error. Check Home.';
-                                    if(enable&&(r.process_mask||r.listener_mask))msg+=' Services were left running. Use Disable before a fresh start.';
+                                    check(r.process_mask,['Tor','Privoxy']);
+                                    check(r.listener_mask,['LAN SOCKS 9048','HTTP proxy 9049','local SOCKS 9048']);
+                                    msg=missing.length?(enable?'Missing at last check — ':'Still active — ')+missing.join(', ')+'.':'The router could not confirm the change. Check Home.';
+                                    if(enable&&(r.process_mask||r.listener_mask))msg+=' Use Disable before a fresh start.';
                                 }
                             }
                             if(details)details.textContent=msg;

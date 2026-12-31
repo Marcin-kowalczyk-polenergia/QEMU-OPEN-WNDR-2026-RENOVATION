@@ -7,16 +7,13 @@ build/host/%: rootfs/%.c
 
 build/ld.so.cache: build/host/cache
 	$< > $@
-build/polipo.conf: rootfs/polipo.awk rootfs/config.sample | build
-	awk -f $^ > $@
 
 # The last column names a local source for files, or a target for symbolic links.
 overlay := $(shell awk '$$3 ~ /^10/ && $$9 ~ /^(rootfs|LICENSES)\// {print $$9}' rootfs/layout)
 .PHONY: ramdisk
 ramdisk: build/router.cpio
-build/router.cpio: rootfs/layout $(overlay) build/ld.so.cache build/polipo.conf build/host/newc \
-                   build/host/compress $(PRODUCTS) build/.busybox build/.routing $(PROGRAMS) $(CLIENTS)/.built \
-                   build/curl/curl build/openssl/openssl
+build/router.cpio: rootfs/image.mk rootfs/layout $(overlay) build/ld.so.cache build/host/newc \
+                   build/host/compress $(PRODUCTS) build/.busybox build/.routing $(service_files)
 	build/host/newc < rootfs/layout > build/router.newc
 	build/host/compress < build/router.newc > $@.tmp
 	mv $@.tmp $@

@@ -2,11 +2,11 @@
 
 In 2014 I was building custom firmware for my NETGEAR WNDR4500v2. I wanted to use Tor in one browser while everyone else on the LAN carried on as usual. The switch on the router's home page started Tor and Polipo together. I could point a browser at Polipo's HTTP proxy to send its traffic through Tor. Everything else kept using the normal Internet connection.
 
-Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION) runs on QEMU's MIPS Malta board. The goal for 2026 is to update the services behind that switch and keep Tor opt-in, one application at a time.
+Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION) runs on QEMU's MIPS Malta board. In this edition Privoxy takes Polipo's place. The same switch starts Tor and Privoxy, and the Home page shows when Tor has built a circuit.
 
-**Development build for private labs.** The MMXXVI banner identifies this edition. The guest still includes Tor 0.2.4.21 and Polipo. The dashboard reports whether the processes are running. It cannot confirm a working Tor circuit. Don't rely on this build for anonymity or flash it to physical hardware.
+**Development build for private labs.** This edition still runs several components from the restoration. Don't rely on it for anonymity or flash it to physical hardware.
 
-[Run the router](#run-the-router) · [Build from source](#build-from-source) · [Connect LAN clients](#connect-lan-clients) · [Explore the source](#source-tree)
+[Run the router](#run-the-router) · [Use Tor](#use-tor-in-one-application) · [Build from source](#build-from-source) · [Connect LAN clients](#connect-lan-clients) · [Explore the source](#source-tree)
 
 <img src="docs/router-status.png" width="720" alt="The Advanced tab shows the LAN address, the WAN lease and both wireless radios switched off.">
 
@@ -14,7 +14,7 @@ Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-p
 
 ## What's original?
 
-My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in `services/helpers/`. I kept the comments, including this warning about mixing versions.
+My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in the [2014 tree](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/tree/v1.0.0/services/helpers). I kept the comments, including this warning about mixing versions.
 
 > Sorry, but to go forward you must leave the past behind
 >
@@ -55,6 +55,21 @@ Sign in with `admin` and `password`. Change the password under **Advanced → Ad
 1. In **Advanced → Setup → LAN Setup**, change only **Device Name** to `LabRouter`. Click **Apply** and confirm.
 2. At the router's `#` prompt, type `nvram panel lan`. The first line should now begin with `LabRouter`. Try `nvram panel stats` for traffic counters or `nvram panel help` for more commands.
 3. Type `poweroff` in the guest and wait for QEMU to exit. Run `./run.sh` again and check the name in Firefox.
+
+### Use Tor in one application
+
+Tor is off at boot. On **Basic → Home**, click the green check mark under the three linked routers and confirm. **Tor connecting** shows bootstrap progress. Wait for **Tor circuit ready** before using the proxy.
+
+Set the proxy in the application you want to use. With factory settings, choose one of these options.
+
+| Application setting | Router address | Port |
+| --- | --- | --- |
+| HTTP and HTTPS proxy via Privoxy | `192.168.1.1` | `9049` |
+| SOCKS5 with proxy DNS | `192.168.1.1` | `9048` |
+
+Exclude the router's LAN address so you can still open the panel. Privoxy passes hostnames to Tor and leaves HTTPS encryption to the browser. The switch leaves normal routing alone. When you turn Tor off with the red cross, clear the proxy setting in that application to use your usual connection again.
+
+At the router prompt, `nvram panel tor on` and `nvram panel tor off` operate the same switch. `nvram panel tor` reports the current state. An `OK` after startup means both services are listening. Tor still has to build a circuit.
 
 ### Connections
 
@@ -105,37 +120,34 @@ On Debian 13 or Ubuntu 22.04, install the following packages and run Make from t
 
 ```sh
 sudo apt install build-essential binutils gcc-mipsel-linux-gnu binutils-mipsel-linux-gnu \
-  libc6-dev-mipsel-cross flex bison bc m4 perl autoconf patch tar gzip xz-utils bzip2 \
+  libc6-dev-mipsel-cross flex bison bc m4 perl autoconf file patch tar gzip xz-utils bzip2 \
   libelf-dev libssl-dev zlib1g-dev
 make -j4
 ```
 
-Once those packages are installed, the build runs offline. The system MIPS compiler builds Linux and the router programs. For uClibc, BusyBox 1.7.2 and the historical services, Make builds the older cross compiler from the included binutils 2.17 and GCC 4.2.3 sources. No vendor SDK or firmware download is required.
+Once those packages are installed, the build runs offline. The system MIPS compiler builds Linux and the router programs. For uClibc, BusyBox 1.7.2, Privoxy and Wake-on-LAN, Make builds the older cross compiler from the included binutils 2.17 and GCC 4.2.3 sources. No vendor SDK or firmware download is required.
 
 [Run the router](#run-the-router) from the checkout. The launcher finds `build/vmlinux` and `build/router.cpio` there.
 
-### Build Privoxy separately
+### Rebuild one service
 
-The guest still uses Polipo. Only the separate Privoxy build needs GNU Autoconf. On Debian and Ubuntu the `autoconf` package above provides both `autoconf` and `autoheader`. If you already built the restoration, you can add just this package.
+Run `make -j4 services` for the full group or `make -j4 privoxy` for the HTTP proxy alone. When you are ready to try a change in QEMU, run `make -j4 ramdisk`. The kernel and settings disk stay in place.
 
-```sh
-sudo apt install autoconf
-make -j4 privoxy
-```
+On Debian and Ubuntu the `autoconf` package provides both `autoconf` and `autoheader` for the Privoxy build.
 
 The first run builds the local MIPS toolchain if needed. Start in a clean source checkout, since a copied compiler can still refer to the directory where it was built.
 
-The result is `build/proxy/privoxy`, a MIPS executable for the guest. This target leaves the kernel, ramdisk and settings alone. The [build rules](services/privoxy.mk) use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
+The `privoxy` target produces `build/proxy/privoxy` for the guest. The [build rules](services/privoxy.mk) use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
 
 ### Build the service libraries
 
 Run `make -j4 service-libs` to build OpenSSL, zlib and libevent together. For a smaller build, name just the targets you need. For example, `make -j4 zlib libevent` leaves OpenSSL alone.
 
-All three use the GNU MIPS compiler and the sources in `services/src/`. They build offline from a fresh checkout. The guest image, historical services and management panel still use their original libraries.
+All three use the GNU MIPS compiler and the sources in `services/src/`. The management panel has its own copy of libevent under `router/libraries/`.
 
 | Target and build rules | Headers | Output |
 | --- | --- | --- |
-| [`make openssl`](services/openssl.mk) | `build/openssl/src/include/` | `build/openssl/openssl` and `libssl.a` and `libcrypto.a` in `build/openssl/src/` |
+| [`make openssl`](services/openssl.mk) | `build/openssl/include/` | `build/openssl/openssl` plus `libssl.a` and `libcrypto.a` in `build/openssl/lib/` |
 | [`make zlib`](services/zlib.mk) | `build/zlib/include/` | `build/zlib/lib/libz.a` |
 | [`make libevent`](services/libevent.mk) | `build/libevent/include/` | `libevent.a` and `libevent_pthreads.a` in `build/libevent/lib/` |
 
@@ -254,8 +266,7 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | --- | --- | --- |
 | `kernel/` | Linux for Malta, board configuration and e1000 transmit accounting patch | `make kernel` |
 | `system/` | Historical toolchain, uClibc, BusyBox and routing tools | `make system` |
-| `services/` | Tor, Polipo, the original helpers and their libraries | `make services` |
-| `services/` | Standalone MIPS builds for the renovation | `make privoxy`, `make service-libs` or `make curl tor` |
+| `services/` | Tor, Privoxy, curl, OpenSSL, Wake-on-LAN and their libraries | `make services` |
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 

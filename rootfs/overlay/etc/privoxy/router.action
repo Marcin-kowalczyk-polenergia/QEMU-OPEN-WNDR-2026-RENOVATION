@@ -1,0 +1,4 @@
+# This appliance has one management panel. Keep Privoxy's CGI pages private.
+{+block{Use the router's Home page to manage the proxy.}}
+p.p
+config.privoxy.org
