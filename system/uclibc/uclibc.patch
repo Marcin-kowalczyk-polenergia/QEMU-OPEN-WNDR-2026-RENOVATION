@@ -23,3 +23,14 @@
  
  # unused ATM
  CSRC += encodep.c decodep.c formquery.c
+--- a/Rules.mak
++++ b/Rules.mak
+@@ -406,3 +406,8 @@
++# 2026-12-31 The MIPS compiler leaves some objects without a stack note.
++ifeq ($(UCLIBC_BUILD_NOEXECSTACK),y)
++LDFLAGS_NOSTRIP+=-z noexecstack
++endif
++
+ ifeq ($(UCLIBC_BUILD_NOW),y)
+ LDFLAGS_NOSTRIP+=-z now
+ endif
