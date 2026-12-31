@@ -4,9 +4,9 @@ In 2014 I was building custom firmware for my NETGEAR WNDR4500v2. I wanted to us
 
 Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION) runs on QEMU's MIPS Malta board. In this edition Privoxy takes Polipo's place. The same switch starts Tor and Privoxy, and the Home page shows when Tor has built a circuit.
 
-**Development build for private labs.** This edition still runs several components from the restoration. Don't rely on it for anonymity or flash it to physical hardware.
+**Use this router on an isolated lab network.** Several components date back to the restoration. The management panel uses plain HTTP and a shared factory password. Don't rely on this setup for anonymity or flash it to physical hardware.
 
-[Run the router](#run-the-router) · [Use Tor](#use-tor-in-one-application) · [Build from source](#build-from-source) · [Connect LAN clients](#connect-lan-clients) · [Explore the source](#source-tree)
+[Run the router](#run-the-router) · [Use Tor](#use-tor-in-one-application) · [Build from source](#build-from-source) · [Connect LAN clients](#connect-lan-clients) · [Explore the source](#source-tree) · [Licenses](#licenses)
 
 <img src="docs/router-status.png" width="720" alt="The Advanced tab shows the LAN address, the WAN lease and both wireless radios switched off.">
 
@@ -24,7 +24,7 @@ My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five
 
 The old kernel expected a Broadcom board. Linux 6.1.197 now drives five emulated Ethernet adapters. Four form the LAN bridge and one handles the WAN. Linux routes the packets and performs NAT. There are no emulated radios.
 
-Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. The 2014 restoration used Boa in place of the original `httpd`. In this edition, `lan-admin` handles sign-in and serves the pages directly. It runs as an unprivileged user on the LAN bridge. A private [launcher](router/management/workers.h) starts the existing status readers and settings controller inside the guest. The panel URLs stay the same.
+Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. The 2014 restoration used Boa in place of the original `httpd`. In this edition, `lan-admin` handles sign-in and serves the pages directly. It runs as an unprivileged user on the LAN bridge. A private launcher (`router/management/workers.h`) starts the existing status readers and settings controller inside the guest. The panel URLs stay the same.
 
 I kept the familiar Basic and Advanced tabs and rewrote much of the web interface, including the live status displays and settings forms. New management code handles DHCP, port forwarding, static routes and backups.
 
@@ -38,24 +38,27 @@ On Debian or Ubuntu, install the runtime tools once.
 sudo apt install qemu-system-mips e2fsprogs util-linux iproute2 udhcpc
 ```
 
-[Build the images](#build-from-source) in a separate checkout for this edition. Run `./create-disk.sh` once in its root to create a fresh 32 MiB settings disk. If you already built the restoration in this directory, use the [standalone copy](#install-a-standalone-copy) below to keep each router's settings separate.
+- **Ready to run.** When a release is available, extract `wndr-2026-runtime.tar.gz` from GitHub Releases into a new directory. Open a terminal in the folder containing `run.sh`. The archive includes `vmlinux`, `router.cpio` and a fresh 32 MiB settings disk at `local/state.ext4`.
+- **From source.** If you cloned the repository or downloaded GitHub's source archive, [build the images](#build-from-source) and run `./create-disk.sh` once in the checkout. Use a separate directory for each edition so the 2014 and 2026 routers have their own disks.
 
-Start the router as a regular user. The launcher uses `sudo` to create a temporary TAP on LAN1 and run the host's DHCP client. QEMU runs as your user.
+Start the router as a regular user. The launcher uses `sudo` to create a temporary TAP on LAN1 and run the host's DHCP client. QEMU runs as your user. The host keeps its usual default route and DNS.
 
 ```sh
 ./run.sh
 ```
 
-Leave the terminal open. When the router assigns an address to the host, open the panel URL printed in the terminal. With factory settings it's <http://192.168.1.1/>. On WSL 2, use Linux Firefox in the same distribution.
+For the serial console alone, use `./run.sh --console`. This skips the host LAN connection and the sudo prompt.
+
+For browser access, leave the terminal open. When the router assigns an address to the host, open the panel URL printed in the terminal. With factory settings it's <http://192.168.1.1/>. On WSL 2, use Linux Firefox in the same distribution.
 
 The terminal is the router's serial console. Press **Ctrl+C** to interrupt a command such as `ping`. To shut down, type `poweroff` or `halt` at the guest prompt and wait for QEMU to exit.
 
-Sign in with `admin` and `password`. Change the password under **Advanced → Administration → Set Password**.
+The factory username is `admin` and the password is `password`. To change it, open **Advanced → Administration → Set Password**. Keep the panel on a trusted LAN even after changing the password.
 
 ### Try it from both sides
 
 1. In **Advanced → Setup → LAN Setup**, change only **Device Name** to `LabRouter`. Click **Apply** and confirm.
-2. At the router's `#` prompt, type `nvram panel lan`. The first line should now begin with `LabRouter`. Try `nvram panel stats` for traffic counters or `nvram panel help` for more commands.
+2. At the router's `#` prompt, type `nvram panel lan`. The first line should now begin with `LabRouter`. Try `nvram panel stats` for traffic counters or `cat /proc/sys/kernel/osrelease` for the running kernel version.
 3. Type `poweroff` in the guest and wait for QEMU to exit. Run `./run.sh` again and check the name in Firefox.
 
 ### Use Tor in one application
@@ -71,7 +74,7 @@ Set the proxy in the application you want to use. With factory settings, choose 
 | HTTP and HTTPS proxy via Privoxy | `192.168.1.1` | `9049` |
 | SOCKS5 with proxy DNS | `192.168.1.1` | `9048` |
 
-Exclude the router's LAN address so you can still open the panel. Privoxy passes hostnames to Tor and leaves HTTPS encryption to the browser. The switch leaves normal routing alone. When you turn Tor off with the red cross, clear the proxy setting in that application to use your usual connection again.
+Exclude the router's LAN address so you can still open the panel. Privoxy passes hostnames to Tor and leaves HTTPS encryption to the browser. If Tor cannot connect, Privoxy reports the error without retrying over the direct connection. Other applications keep their usual route. To go back to ordinary browsing, clear the proxy setting in that application and turn Tor off with the red cross.
 
 At the router prompt, `nvram panel tor on` and `nvram panel tor off` operate the same switch. An `OK` after startup means both services are listening. Tor still has to build a circuit.
 
@@ -126,7 +129,7 @@ To keep the login too, power off the router and copy its 32 MiB disk at `local/s
 
 Use x86-64 Linux and a case-sensitive path without spaces. On WSL 2, build under your Linux home directory.
 
-On Debian 13 or Ubuntu 22.04, install the following packages and run Make from the repository root. Ubuntu supplies the MIPS packages in Universe.
+On Debian 13 or Ubuntu 22.04, install the [runtime tools](#run-the-router) if you plan to boot the router here. Install the build packages below and run Make from the repository root. Ubuntu supplies the MIPS packages in Universe.
 
 ```sh
 sudo apt install build-essential binutils gcc-mipsel-linux-gnu binutils-mipsel-linux-gnu \
@@ -137,7 +140,7 @@ make -j4
 
 Once those packages are installed, the build runs offline. The system MIPS compiler builds Linux and the router programs. For uClibc, BusyBox 1.7.2, Privoxy and Wake-on-LAN, Make builds the older cross compiler from the included binutils 2.17 and GCC 4.2.3 sources. No vendor SDK or firmware download is required.
 
-[Run the router](#run-the-router) from the checkout. The launcher finds `build/vmlinux` and `build/router.cpio` there.
+Make writes `build/vmlinux` and `build/router.cpio`. Run `./create-disk.sh` once for a new router, then use `./run.sh` on every boot. You can also [install a standalone copy](#install-a-standalone-copy) outside the checkout.
 
 ### Rebuild one service
 
@@ -147,7 +150,7 @@ On Debian and Ubuntu the `autoconf` package provides both `autoconf` and `autohe
 
 The first run builds the local MIPS toolchain if needed. Start in a clean source checkout, since a copied compiler can still refer to the directory where it was built.
 
-The `privoxy` target produces `build/proxy/privoxy` for the guest. The [build rules](services/privoxy.mk) use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
+The `privoxy` target produces `build/proxy/privoxy` for the guest. The rules in `services/privoxy.mk` use the bundled [Privoxy 4.2.0](https://deb.debian.org/debian/pool/main/p/privoxy/privoxy_4.2.0.orig.tar.gz) and [PCRE2 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) sources. The proxy uses IPv4 and leaves TLS to the browser.
 
 ### Build the service libraries
 
@@ -155,25 +158,25 @@ Run `make -j4 service-libs` to build OpenSSL, zlib and libevent together. For a 
 
 All three use the GNU MIPS compiler and the sources in `services/src/`. The management panel and Tor link the same libevent build. Running `make management` builds libevent if needed and leaves Tor alone.
 
-| Target and build rules | Headers | Output |
+| Target and rules in `services/` | Headers | Output |
 | --- | --- | --- |
-| [`make openssl`](services/openssl.mk) | `build/openssl/include/` | `build/openssl/openssl` plus `libssl.a` and `libcrypto.a` in `build/openssl/lib/` |
-| [`make zlib`](services/zlib.mk) | `build/zlib/include/` | `build/zlib/lib/libz.a` |
-| [`make libevent`](services/libevent.mk) | `build/libevent/include/` | `libevent.a` and `libevent_pthreads.a` in `build/libevent/lib/` |
+| `make openssl` · `openssl.mk` | `build/openssl/include/` | `build/openssl/openssl` plus `libssl.a` and `libcrypto.a` in `build/openssl/lib/` |
+| `make zlib` · `zlib.mk` | `build/zlib/include/` | `build/zlib/lib/libz.a` |
+| `make libevent` · `libevent.mk` | `build/libevent/include/` | `libevent.a` and `libevent_pthreads.a` in `build/libevent/lib/` |
 
-The [OpenSSL 3.5.10 archive](services/src/openssl-3.5.10-build.tar.xz) omits the `test/` directory. Use the [full release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) for OpenSSL's own test suite. The [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) and [libevent 2.1.13](https://github.com/libevent/libevent/releases/tag/release-2.1.13-stable) archives are unmodified upstream releases. See the [zlib notice](LICENSES/zlib/LICENSE) and [libevent license](LICENSES/management/libevent-LICENSE.txt).
+The bundled OpenSSL 3.5.10 archive omits the `test/` directory. Use the [full release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) for OpenSSL's own test suite. The [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) and [libevent 2.1.13](https://github.com/libevent/libevent/releases/tag/release-2.1.13-stable) archives are unmodified upstream releases. See the [zlib notice](LICENSES/zlib/LICENSE) and [libevent license](LICENSES/management/libevent-LICENSE.txt).
 
 ### Build curl
 
-Run `make -j4 curl` for the [curl 8.24.0](https://curl.se/download/) command at `build/curl/curl`. This [HTTP and HTTPS build](services/curl.mk) keeps cookies disabled and adds explicit proxy support. It links the bundled OpenSSL and zlib statically. The [Linux configuration patch](services/curl-linux.patch) supplies the result of a test that can only run on the target.
+Run `make -j4 curl` for the [curl 8.24.0](https://curl.se/download/) command at `build/curl/curl`. This build supports HTTP, HTTPS and explicit proxies, keeps cookies disabled and links OpenSSL and zlib statically. The rules in `services/curl.mk` apply `services/curl-linux.patch` to supply the result of a test that can only run on the target.
 
-The router ships with the [Mozilla roots published by curl on 3 December 2026](https://curl.se/docs/caextract.html). Both commands use [one PEM bundle](rootfs/overlay/etc/ssl/certs/ca-certificates.crt). To refresh it, replace that file with a current, verified bundle and rebuild the ramdisk. The build never downloads certificates or copies trust settings from the host. See the [curl license](LICENSES/curl/COPYING-8.24.0) and [Mozilla Public License](LICENSES/MPL-2.0.txt).
+The router ships with the [Mozilla roots published by curl on 3 December 2026](https://curl.se/docs/caextract.html). curl and OpenSSL share the bundle in `rootfs/overlay/etc/ssl/certs/ca-certificates.crt`. To refresh it, replace that file with a current, verified bundle and rebuild the ramdisk. The build never downloads certificates or copies trust settings from the host. See the [curl license](LICENSES/curl/COPYING-8.24.0) and [Mozilla Public License](LICENSES/MPL-2.0.txt).
 
 ### Build Tor
 
-Run `make -j4 tor` for [Tor 0.4.9.18](https://dist.torproject.org/tor-0.4.9.18.tar.gz), `tor-resolve` and `tor-gencert` in `build/tor/`. You can build both clients with `make -j4 curl tor`. Make builds the libraries they need and reuses them on later runs. Neither target installs anything on the router or starts a service.
+Run `make -j4 tor` for Tor 0.4.9.18, `tor-resolve` and `tor-gencert` in `build/tor/`. You can build both clients with `make -j4 curl tor`. Make builds the libraries they need and reuses them on later runs. Neither target installs anything on the router or starts a service.
 
-The [Tor build](services/tor.mk) uses the bundled libraries and the cross compiler's atomic runtime. It skips upstream tests, so configure reports that Python tests are unavailable. You do not need Python to build these programs. The [MIPS patch](services/tor-mips.patch) handles both 32-bit and 64-bit time values in a log message and initializes the request length in the resolver. See the [Tor notices](LICENSES/tor/Tor-0.4.9.18.txt).
+The rules in `services/tor.mk` build from `services/src/tor-0.4.9.18.tar.gz` using the bundled libraries and the cross compiler's atomic runtime. The build skips upstream tests, so configure reports that Python tests are unavailable. You do not need Python to build these programs. The patch `services/tor-mips.patch` handles both 32-bit and 64-bit time values in a log message and initializes the request length in the resolver. See the [Tor notices](LICENSES/tor/Tor-0.4.9.18.txt).
 
 ### Install a standalone copy
 
@@ -280,10 +283,14 @@ Check **Attached Devices** in the panel or run `nvram panel clients` on the rout
 | `router/` | Web and console management, NVRAM, DHCP and forwarding | `make router` |
 | `rootfs/` | Startup, web panel and filesystem layout | `make ramdisk` |
 
-For a panel change, edit `rootfs/overlay/router/www/`. Add new files to `rootfs/layout` and list their URLs and content types in [routes.h](router/management/routes.h). Run `make ramdisk` and restart the guest. See `make help` for smaller targets.
+For a panel change, edit `rootfs/overlay/router/www/`. Add new files to `rootfs/layout` and list their URLs and content types in `router/management/routes.h`. Run `make ramdisk` and restart the guest. See `make help` for smaller targets.
 
 ## Licenses
 
-See the MIT notices for my [original helpers](LICENSES/helpers/MIT.txt) and [restoration work](LICENSES/MIT-project.txt). Third-party components retain their own [licenses and credits](LICENSES/). The [redistribution notes](LICENSES/LICENSING-CHANGES.md) explain the replacement artwork and omitted country tables. [Relinking instructions](LICENSES/toolchain/STATIC.md#changing-a-library) cover the statically linked programs.
+I use the [MIT license](LICENSES/MIT-project.txt) for my original project code and build scripts. Keep the notices in individual files. The [panel artwork notice](LICENSES/panel/artwork.txt) explains which contributions to the two maps and icons are covered. The [2014 thesis and diagram](docs/2014-thesis.md) are historical documents outside that grant.
 
-The [2014 release](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/releases/tag/v1.0.0) hosts the historical runtime and its matching Debian glibc sources. A build from this tree uses the MIPS development packages on your build machine.
+Third-party components retain their own [licenses and credits](LICENSES/). See the [system and artwork notes](LICENSES/LICENSING-CHANGES.md) and [network service notices](LICENSES/links/SCOPE.md#2026-renovation). The router uses [glibc](LICENSES/toolchain/LGPL-2.1.txt), [uClibc](LICENSES/uclibc/COPYING.LIB) and [GNU Nettle](LICENSES/management/LGPL-3.0.txt) under the applicable GNU Lesser General Public Licenses.
+
+To rebuild a published Debian image, use the source tag for that release. The accompanying glibc source archive includes the cross-build changes for its MIPS libraries. See [how to replace a library or relink the programs](LICENSES/toolchain/STATIC.md#changing-a-library).
+
+This product includes software developed by the University of California, Berkeley and its contributors. This product includes software developed by Craig Metz and Erik Andersen, The Inner Net, and other contributors.

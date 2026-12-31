@@ -24,4 +24,5 @@ This notice covers the independent rehosting sources and documentation
 in this kit. Existing components retain their licenses and notices.
 No firmware, vendor libraries, kernel or generated executables are included.
 The operator-supplied MMXXVI banner and generated PNG artwork are outside
-this software notice. See PROVENANCE.md for their source records.
+this software notice. See LICENSES/panel/artwork.txt for the separate
+artwork grant.

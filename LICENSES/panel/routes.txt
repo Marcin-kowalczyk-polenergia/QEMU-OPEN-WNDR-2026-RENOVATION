@@ -23,4 +23,4 @@ SOFTWARE.
 This notice covers only new 3y kit material designated MIT. The separate
 src/interface.inc excerpt retains its 2010 Broadcom copyright, permission
 notice and disclaimer. Inherited source and binary components retain their
-own terms. See PROVENANCE.md.
+own terms. See LICENSES/runtime/BROADCOM-NOTICE for the excerpt.

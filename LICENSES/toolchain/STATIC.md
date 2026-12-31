@@ -1,8 +1,8 @@
-# Static programs for the router
+# Router programs and their libraries
 
 ## Programs linked with glibc
 
-The seven router programs in the table below use the GNU C Library from the installed MIPS cross compiler. The library is copyright Free Software Foundation, Inc. and the contributors listed in the applicable notices. The [GNU Lesser General Public License, version 2.1](LGPL-2.1.txt) or later applies, subject to the notices in individual files.
+Seven router programs and five service commands link the GNU C Library (glibc) from the installed MIPS cross compiler statically. The library is copyright Free Software Foundation, Inc. and the contributors listed in the applicable notices. The [GNU Lesser General Public License, version 2.1](LGPL-2.1.txt) or later applies, subject to the notices in individual files.
 
 - Debian 13 uses [glibc 2.40](glibc-2.40-NOTICES.txt). Keep the Debian copyright records for [glibc](debian-glibc-copyright.txt) and the [GCC 14 runtime](debian-gcc-14-copyright.txt).
 - Ubuntu 22.04 uses [glibc 2.35](glibc-2.35-NOTICES.txt). Keep the [Ubuntu copyright record](ubuntu-glibc-copyright.txt).
@@ -13,13 +13,13 @@ The two management programs also contain GNU Nettle 3.8.1. This build uses the L
 
 The sources in `router/libraries/` are the units and headers used from json-c 0.16-2 and Nettle 3.8.1-2, including their Debian changes and MIPS configuration headers. The local Makefile builds them with the same cross compiler as the programs. The C library and compiler runtime come from the installed cross toolchain. Check those versions when preparing distribution materials.
 
-`lan-admin` and Tor both use [libevent 2.1.13](../../services/src/libevent-2.1.13-stable.tar.gz). The [build rules](../../services/libevent.mk) generate the MIPS headers and static libraries together. The Debian libevent credits in `LICENSES/management/` describe the earlier 2.1.12 selection.
+`lan-admin` and Tor both use [libevent 2.1.13](../management/libevent-LICENSE.txt). The rules in `services/libevent.mk` generate the MIPS headers and static libraries together. The Debian libevent credits in `LICENSES/management/` describe the earlier 2.1.12 selection.
 
 ### Service commands
 
-The 2026 `curl`, `openssl`, `tor`, `tor-resolve` and `tor-gencert` commands also link the MIPS toolchain's glibc statically. Their build rules and archives live in [services](../../services/). They are separate from the router objects handled by `router/link.mk`. To change the service libraries, rebuild the affected [components](../../README.md#rebuild-one-service) from source with the replacement libraries and matching toolchain. See the [service notices](../links/SCOPE.md).
+The five service commands are `curl`, `openssl`, `tor`, `tor-resolve` and `tor-gencert`. Each has its own link step under `services/`. See the [service notices](../links/SCOPE.md).
 
-## Which terms go with each program
+### Router programs
 
 | Program | Application and additional notices |
 | --- | --- |
@@ -37,7 +37,7 @@ Preserve [GPL version 3](GPL-3.0.txt) with the [GCC Runtime Library Exception 3.
 
 ## Programs linked with uClibc
 
-Four smaller programs use the guest [uClibc](../uclibc/COPYING.LIB) and its startup files. Keep the [file notices](../uclibc/file-notices.txt) and applicable compiler runtime notices with them.
+Four smaller programs link the guest [uClibc](../uclibc/COPYING.LIB) and its startup files statically. Keep the [file notices](../uclibc/file-notices.txt) and applicable compiler runtime notices with them.
 
 | Program | Application notices |
 | --- | --- |
@@ -46,12 +46,30 @@ Four smaller programs use the guest [uClibc](../uclibc/COPYING.LIB) and its star
 | `bzip2` | [bzip2 1.0.8 license](../bzip2-1.0.8/LICENSE) |
 | `pci-irqs` | [Restoration license](../MIT.txt) |
 
+The same source tree builds the shared guest libraries and loader. Their users include [BusyBox](../busybox/LICENSE), [iproute2](../iproute2/COPYING) (`ip`, `tc` and `q_netem.so`), [Privoxy and Wake-on-LAN](../links/SCOPE.md), `platform`, the [`nvram` command](../Broadcom-NVRAM.txt) and `librehost-nvram-shared.so`. The guest path `/lib/libgcc_s.so.1` is a symbolic link to `libc.so.0`.
+
 ## Changing a library
 
-The project permits changing the linked libraries, modifying the work for your own use and reverse engineering to debug those modifications. These permissions add no restrictions to the rights in each file. After `make router`, run `make -f router/link.mk DEPS=/path/to/sysroot` from the repository root to relink the objects in `build/objects` with alternate libraries. The new programs go in `build/relinked`. Use a fresh output directory with `OUT=build/another-link` when switching libraries. Keep the corresponding sources, changes and build instructions with the object set. No signing key is needed to relink these programs.
+You may change the linked libraries, modify the work for your own use and reverse engineer it to debug those modifications. These permissions add no restrictions to the rights in each file. No signing key is needed.
 
-To relink only the panel with a compatible libevent archive, run `make -f router/link.mk LIBEVENT=/path/to/libevent.a OUT=build/panel-link build/panel-link/lan-admin`. With a separate `DEPS` tree the default archive is `usr/lib/mipsel-linux-gnu/libevent.a` under that tree.
+In a [source checkout](../../README.md#build-from-source) matching the image, run these commands from the repository root.
 
-For the four small utilities, set `UCLIBC=/path/to/uClibc` on that relink command to select a rebuilt library with its `lib/libc.a` and startup objects. The default tree is `system/uclibc/work/uClibc-0.9.29`.
+```sh
+make router
+make -f router/link.mk
+```
 
-Before distributing an image, check its actual files, notices, build and installation materials, the terms of distribution and access to the matching source package.
+The second command relinks the seven router programs and four small utilities from `build/objects/` into `build/relinked/`. Use a new output directory each time you change the inputs, for example `OUT=build/another-link`.
+
+- To replace just the panel's libevent, run `make -f router/link.mk LIBEVENT=/path/to/libevent.a OUT=build/panel-link build/panel-link/lan-admin`.
+- For a set of replacement management libraries, pass `DEPS=/path/to/deps`. Make looks for `libjson-c.a`, `libnettle.a` and `libevent.a` in `usr/lib/mipsel-linux-gnu/` under that directory. The cross compiler still selects glibc.
+- For a different glibc, pass `MIPS_CC=/path/to/mipsel-linux-gnu-gcc` configured for the replacement target library. For the five service commands, put the matching cross toolchain first on `PATH` and run `make -j4 curl tor openssl` in a fresh checkout. This rebuilds their libraries and executables.
+- For the four small utilities, pass `UCLIBC=/path/to/uClibc` with `lib/libc.a`, `lib/crt1.o`, `lib/crti.o` and `lib/crtn.o` in the replacement tree. The default tree is `system/uclibc/work/uClibc-0.9.29`.
+
+To put a source change into the guest, rebuild the affected targets with the replacement libraries and run `make ramdisk`. The separate relink directory leaves the original build outputs intact.
+
+## Distributing a binary release
+
+Keep the notices, complete matching source, local changes, build scripts and installation instructions available alongside the image. Include the application sources needed to rebuild and relink the programs. The project tree contains the uClibc and Nettle sources. The cross compiler supplies glibc separately.
+
+For a Debian build, check the target packages on the build machine with `dpkg-query -W libc6-mipsel-cross libc6-dev-mipsel-cross`. Publish the corresponding glibc source, Debian packaging and applicable cross-build patches and rules with the release. Identify the matching source tag and compiler version in the release notes.

@@ -14,7 +14,7 @@ Maintainers
 The PCRE and PCRE2 libraries were authored and maintained by Philip Hazel.
 
 Since 2024, the contributors with administrator access to the project are now
-Nicholas Wilson and Zoltán Herczeg. See the file [SECURITY](./SECURITY.md) for
+Nicholas Wilson and Zoltán Herczeg. See the file [SECURITY](https://github.com/PCRE2Project/pcre2/blob/pcre2-10.50/SECURITY.md) for
 GPG keys.
 
 Both administrators are volunteers acting in a personal capacity.

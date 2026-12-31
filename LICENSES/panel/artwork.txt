@@ -1,6 +1,6 @@
-Replacement panel artwork for the 2014 wired restoration
+Replacement panel artwork for the 2014 restoration and 2026 renovation
 
-For the three replacement PNGs listed below, Marcin Kowalczyk grants
+For the replacement PNGs listed below, Marcin Kowalczyk grants
 the rights he holds in his contributions under the MIT license. The
 term "Software" in the accompanying MIT notice includes those artwork
 contributions. Keep this scope note with LICENSES/MIT-project.txt.
@@ -9,10 +9,14 @@ contributions. Keep this scope note with LICENSES/MIT-project.txt.
     router/www/img/internet.png
     router/www/img/clients.png
 
-The 2014 date on the map commemorates the firmware year. The project
-created these replacements in 2026 using generated images. The maintainer
-drew the MMXIV lettering. Earlier software notices and their exceptions
-remain in force for the material they cover.
+The two editions use different maps at the same HackThePlanet.png
+path. This grant covers Marcin Kowalczyk's contributions to both maps,
+including his hand-drawn MMXIV lettering for the 2014 restoration and
+MMXXVI lettering for the 2026 renovation. The two icons are unchanged.
+The project created these replacements in 2026 using generated images.
+
+The earlier software notices exclude artwork from their scope. This
+separate artwork grant leaves those notices and exclusions in force.
 
 The banner carries an embedded sRGB profile with the credit
 "Google Inc. 2016". Preserve the original profile and the separate

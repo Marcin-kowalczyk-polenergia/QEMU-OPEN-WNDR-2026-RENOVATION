@@ -1,8 +1,19 @@
 # Network services
 
-The 2026 image uses [Privoxy 4.2.0](../privoxy/LICENSE) with [PCRE2](../pcre2/LICENCE.md) and the guest uClibc. See [the build rules and MIPS options](../../services/privoxy.mk), [Privoxy authors](../privoxy/AUTHORS) and [the MIPS patch](../../services/privoxy.patch).
+## 2026 renovation
 
-The [curl command](../curl/COPYING-8.24.0) and [Tor suite](../tor/Tor-0.4.9.18.txt) use static builds of [OpenSSL 3.5.10](../openssl/LICENSE.txt) and [zlib 1.4](../zlib/LICENSE). Tor also uses [libevent 2.1.13](../management/libevent-LICENSE.txt). The component archives and notices are under [services/src](../../services/src/). See the [toolchain notes](../toolchain/STATIC.md) for the MIPS runtime and the [certificate note](../LICENSING-CHANGES.md#https-certificates) for the trust store.
+The source checkout includes the release archives in `services/src/`, the Wake-on-LAN source in `services/wol/` and the build rules and patches in `services/`.
+
+| Program | Sources and notices |
+| --- | --- |
+| `privoxy` | [Privoxy 4.2.0](../privoxy/LICENSE) under GPL version 2 or later, [authors](../privoxy/AUTHORS) and [PCRE2 10.50](../pcre2/LICENCE.md). The MIPS changes are in `privoxy.patch`. The browser handles TLS. |
+| `wol` | Christopher Chan-Nui’s Wake-on-LAN utility, [GPL version 2](../wol/COPYING) or later. |
+| `openssl` | [OpenSSL 3.5.10](../openssl/LICENSE.txt), [authors](../openssl/AUTHORS.md) and [acknowledgements](../openssl/ACKNOWLEDGEMENTS.md). |
+| `curl` | [curl 8.24.0](../curl/COPYING-8.24.0), OpenSSL and [zlib 1.4](../zlib/LICENSE). See `curl-linux.patch` for the cross-build change. |
+| `tor` | [Tor 0.4.9.18 and bundled components](../tor/Tor-0.4.9.18.txt), OpenSSL, zlib and [libevent 2.1.13](../management/libevent-LICENSE.txt). |
+| `tor-resolve`, `tor-gencert` | The same Tor source and notices. The certificate tool also uses OpenSSL. See `tor-mips.patch` for the changes to the Tor sources. |
+
+See the [library and toolchain notes](../toolchain/STATIC.md) for the MIPS runtime and the [certificate note](../LICENSING-CHANGES.md#https-certificates) for the trust store.
 
 ## Historical service builds
 
@@ -19,7 +30,7 @@ The following records refer to the [2014 restoration](https://github.com/Marcin-
 
 For the two old OpenSSL series, follow the [upstream policy for releases before 3.0](https://openssl-library.org/source/license/) and the [historical text](https://spdx.org/licenses/OpenSSL.html). Both the OpenSSL and original SSLeay conditions apply. Keep the redistribution notices, disclaimers, acknowledgments, naming and advertising conditions. The two versions have separate original texts. Preserve the terms on source files left out of a particular executable if distributing their source. Keep all original authorship, upstream copyright statements and dates. The project MIT terms apply to its original build scripts here.
 
-## Additional notices
+### Additional notices for the 2014 builds
 
 Keep both OpenSSL licenses and the original source headers. [Contributors.txt](Contributors.txt) includes nCipher’s interface terms, credits for KTH, KISA and Patrick Powell, contributions from Sun and Nokia, and BSD credits for the cryptodev interface.
 
