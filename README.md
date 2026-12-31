@@ -1,10 +1,16 @@
-# WNDR4500v2 for QEMU — 2026 renovation
+# Open WNDR 2026 — Wired Router for QEMU
 
-In 2014 I was building custom firmware for my NETGEAR WNDR4500v2. I wanted to use Tor in one browser while everyone else on the LAN carried on as usual. The switch on the router's home page started Tor and Polipo together. I could point a browser at Polipo's HTTP proxy to send its traffic through Tor. Everything else kept using the normal Internet connection.
+Open WNDR runs on QEMU’s MIPS Malta board with one WAN port and four bridged LAN ports. A separate 32 MiB disk stores your settings. The guest has no wireless radios.
 
-Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION) runs on QEMU's MIPS Malta board. In this edition Privoxy takes Polipo's place. The same switch starts Tor and Privoxy, and the Home page shows when Tor has built a circuit.
+In 2014 I wanted to use Tor in one browser while everyone else on the LAN carried on as usual. That’s still how it works. The switch on the Home page starts Tor and Privoxy. You choose which applications use the proxy.
 
-**Use this router on an isolated lab network.** Several components date back to the restoration. The management panel uses plain HTTP and a shared factory password. Don't rely on this setup for anonymity or flash it to physical hardware.
+**Technical considerations**
+
+Open WNDR retains several components from the 2014 restoration. The images are built for QEMU and are incompatible with physical routers.
+
+The management panel uses plain HTTP. Every fresh installation starts with the same factory password, which you can change.
+
+Only traffic sent through the proxy uses Tor. Other traffic follows its usual route. Anonymity also depends on how each application is configured and used.
 
 [Run the router](#run-the-router) · [Use Tor](#use-tor-in-one-application) · [Build from source](#build-from-source) · [Connect LAN clients](#connect-lan-clients) · [Explore the source](#source-tree) · [Licenses](#licenses)
 
@@ -16,13 +22,13 @@ Twelve years later, the [2014 restoration](https://github.com/Marcin-kowalczyk-p
 
 I’m grateful to **Dr Tomasz Kaszuba** for supervising my 2014 engineering thesis at PJWSTK in Warsaw. [An English guide to the Polish thesis](docs/2014-thesis.md) traces the design from the dashboard to the running services.
 
-My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in the [2014 tree](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/tree/v1.0.0/services/helpers). I kept the comments, including this warning about mixing versions.
+My March 2014 build for the NETGEAR WNDR4500v2 was based on firmware **V1.0.0.42_1.0.25**. The five C programs I wrote in 2013 and 2014 to start, stop and monitor Tor are in the [2014 tree](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION/tree/v1.0.0/services/helpers). I kept the comments, including this warning about mixing versions.
 
 > Sorry, but to go forward you must leave the past behind
 >
 > — `V2tor-monitor.c`, 16 March 2014
 
-The old kernel expected a Broadcom board. Linux 6.1.197 now drives five emulated Ethernet adapters. Four form the LAN bridge and one handles the WAN. Linux routes the packets and performs NAT. There are no emulated radios.
+The [2014 restoration](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2014-RESTORATION) moved the project from Broadcom hardware to QEMU. In this edition Linux 6.1.197 handles IPv4 routing and NAT, and Privoxy takes Polipo’s place.
 
 Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. The 2014 restoration used Boa in place of the original `httpd`. In this edition, `lan-admin` handles sign-in and serves the pages directly. It runs as an unprivileged user on the LAN bridge. A private launcher (`router/management/workers.h`) starts the existing status readers and settings controller inside the guest. The panel URLs stay the same.
 
@@ -38,7 +44,7 @@ On Debian or Ubuntu, install the runtime tools once.
 sudo apt install qemu-system-mips e2fsprogs util-linux iproute2 udhcpc
 ```
 
-- **Ready to run.** When a release is available, extract `wndr-2026-runtime.tar.gz` from GitHub Releases into a new directory. Open a terminal in the folder containing `run.sh`. The archive includes `vmlinux`, `router.cpio` and a fresh 32 MiB settings disk at `local/state.ext4`.
+- **Ready to run.** Extract `wndr-2026-runtime.tar.gz` from [GitHub Releases](https://github.com/Marcin-kowalczyk-polenergia/QEMU-OPEN-WNDR-2026-RENOVATION/releases) into a new directory. Open a terminal in the folder containing `run.sh`. The archive includes `vmlinux`, `router.cpio` and a fresh 32 MiB settings disk at `local/state.ext4`.
 - **From source.** If you cloned the repository or downloaded GitHub's source archive, [build the images](#build-from-source) and run `./create-disk.sh` once in the checkout. Use a separate directory for each edition so the 2014 and 2026 routers have their own disks.
 
 Start the router as a regular user. The launcher uses `sudo` to create a temporary TAP on LAN1 and run the host's DHCP client. QEMU runs as your user. The host keeps its usual default route and DNS.
@@ -53,7 +59,7 @@ For browser access, leave the terminal open. When the router assigns an address 
 
 The terminal is the router's serial console. Press **Ctrl+C** to interrupt a command such as `ping`. To shut down, type `poweroff` or `halt` at the guest prompt and wait for QEMU to exit.
 
-The factory username is `admin` and the password is `password`. To change it, open **Advanced → Administration → Set Password**. Keep the panel on a trusted LAN even after changing the password.
+The factory username is `admin` and the password is `password`. To change it, open **Advanced → Administration → Set Password**.
 
 ### Try it from both sides
 
@@ -198,7 +204,7 @@ The four jacks share one LAN, just like the ports on a switch. Pick any combinat
 | Example | What plugs into that jack |
 | --- | --- |
 | `--lan4=host` | This Linux host, using DHCP on LAN4 |
-| `--lan1=bridge:br-lab` | All clients on an existing, isolated Linux bridge |
+| `--lan1=bridge:br-lab` | All clients on an existing Linux bridge |
 | `--lan2=tap:labtap` | A TAP you already own and configured |
 | `--lan3=socket:23001` | One local Ethernet peer, such as a second QEMU process |
 
@@ -210,12 +216,12 @@ All four ports accept all four options. For instance, put the host on LAN4, a la
 
 Assigning any port replaces the default wiring. Add `--lan` to put the host on the first free jack, or choose a specific jack with `--lan4=host`, for example. Unassigned ports stay unplugged. Use `./run.sh --help` for the options.
 
-**Keep the lab separate.** The router serves DHCP on every LAN jack. Never bridge it to a home or office network. Connect each external network only once to avoid a switching loop. `--offline` disconnects the WAN only.
+The router serves DHCP on all four LAN ports by default. If you bridge a port to a network with another DHCP server, clients may receive settings from either server. Connecting the same network to two ports can create a switching loop. `--offline` disconnects only the WAN.
 
 <details>
 <summary>Connect physical computers or several VMs through one bridge</summary>
 
-If your lab already has an isolated Linux bridge, use its name directly. The launcher creates a temporary TAP on that bridge and removes the TAP when QEMU exits. It leaves the bridge and its other ports in place. For a TAP you supply yourself, bring it up first. The launcher leaves its settings and ownership alone.
+If you already have a Linux bridge, use its name directly. The launcher creates a temporary TAP on that bridge and removes the TAP when QEMU exits. It leaves the bridge and its other ports in place. For a TAP you supply yourself, bring it up first. The launcher leaves its settings and ownership alone.
 
 ```sh
 ./run.sh --lan2=bridge:br-lab --offline
