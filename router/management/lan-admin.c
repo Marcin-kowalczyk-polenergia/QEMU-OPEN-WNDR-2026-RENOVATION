@@ -199,6 +199,46 @@ static void boot_reply(Request *r,int reboot){
     snprintf(s,sizeof s,"{%s\"generation\":%u}",reboot?"\"schema\":1,\"accepted\":true,":"",generation);
     reply(r,200,JSON,s,strlen(s));
 }
+/* Tor can be busy for seconds. Share one in-flight status read across
+ * open panels and keep the event loop free to handle other pages. */
+static Request *service_readers[16];
+static unsigned service_count;
+static void services_done(Request *res,void *unused){
+    (void)unused;
+    struct evbuffer *buf=res&&evhttp_request_get_response_code(res)==200?
+        evhttp_request_get_input_buffer(res):NULL;
+    size_t n=buf?evbuffer_get_length(buf):0;
+    const unsigned char *data=n?evbuffer_pullup(buf,-1):NULL;
+    while(service_count){
+        Request *r=service_readers[--service_count];
+        if(data)reply(r,200,JSON,data,n);else unavailable(r);
+    }
+}
+static void services_get(Request *r,const char *path){
+    if(service_count>=sizeof service_readers/sizeof *service_readers){unavailable(r);return;}
+    service_readers[service_count++]=r;
+    if(service_count>1)return;
+    struct event_base *base=evhttp_connection_get_base(evhttp_request_get_connection(r));
+    struct evhttp_connection *c=evhttp_connection_base_new(base,NULL,"127.0.0.1",BOA_PORT);
+    if(!c){services_done(NULL,NULL);return;}
+    evhttp_connection_set_max_headers_size(c,4096);
+    evhttp_connection_set_max_body_size(c,4096);
+    evhttp_connection_set_timeout(c,7);
+    Request *req=evhttp_request_new(services_done,NULL);
+    if(req){
+        char host[32];
+        snprintf(host,sizeof host,"127.0.0.1:%u",(unsigned)BOA_PORT);
+        struct evkeyvalq *h=evhttp_request_get_output_headers(req);
+        if(evhttp_add_header(h,"Host",host)||evhttp_add_header(h,"Connection","close"))
+            evhttp_request_free(req);
+        else if(!evhttp_make_request(c,req,EVHTTP_REQ_GET,path)){
+            evhttp_connection_free_on_completion(c);
+            return;
+        }
+    }
+    evhttp_connection_free(c);
+    services_done(NULL,NULL);
+}
 static void get(Request *r,const char *path,int auth){
     if(!strcmp(path,"/boot")){boot_reply(r,0);return;}
     if(!strcmp(path,"/"))path="/start.htm";
@@ -209,6 +249,7 @@ static void get(Request *r,const char *path,int auth){
         }
     }
     for(unsigned i=0;i<sizeof paths/sizeof paths[0];i++)if(!strcmp(path,paths[i])){
+        if(!strcmp(paths[i],"/cgi-bin/services.cgi")){services_get(r,paths[i]);return;}
         unsigned char *p=NULL;size_t n=read_boa(i,NULL,&p);
         if(n)reply(r,200,types[i],p,n);else unavailable(r);
         return;
