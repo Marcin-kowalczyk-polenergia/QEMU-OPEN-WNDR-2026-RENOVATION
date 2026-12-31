@@ -35,18 +35,18 @@ The Tor switch is still on the home page, right where I put it in 2014. For [lic
 On Debian or Ubuntu, install the runtime tools once.
 
 ```sh
-sudo apt install qemu-system-mips e2fsprogs util-linux iproute2
+sudo apt install qemu-system-mips e2fsprogs util-linux iproute2 udhcpc
 ```
 
 [Build the images](#build-from-source) in a separate checkout for this edition. Run `./create-disk.sh` once in its root to create a fresh 32 MiB settings disk. If you already built the restoration in this directory, use the [standalone copy](#install-a-standalone-copy) below to keep each router's settings separate.
 
-Start the router as a regular user. The launcher uses `sudo` to connect your Linux host to LAN1.
+Start the router as a regular user. The launcher uses `sudo` to create a temporary TAP on LAN1 and run the host's DHCP client. QEMU runs as your user.
 
 ```sh
 ./run.sh
 ```
 
-Leave the terminal open. Once the router starts, visit <http://192.168.1.1/> on the same Linux host. On WSL 2, use Linux Firefox in the same distribution.
+Leave the terminal open. When the router assigns an address to the host, open the panel URL printed in the terminal. With factory settings it's <http://192.168.1.1/>. On WSL 2, use Linux Firefox in the same distribution.
 
 The terminal is the router's serial console. Press **Ctrl+C** to interrupt a command such as `ping`. To shut down, type `poweroff` at the guest prompt and wait for QEMU to exit.
 
@@ -97,11 +97,13 @@ The [launcher](run.sh) starts QEMU with outbound IPv4 by default. These examples
 
 If the shell cannot find `mkfs.ext4` or `debugfs` after installing `e2fsprogs`, include the system tools with `export PATH="$PATH:/usr/sbin:/sbin"`.
 
-The default connection needs a writable `/dev/net/tun`. It uses a temporary TAP (`wndr0`) at `192.168.1.250/24`. The host can reach the router and the other clients on `192.168.1.0/24`. Its default route and DNS stay unchanged. Keep `.250` free. For a larger lab you can end the DHCP pool at `.249` in LAN Setup. Exclude the router address from any browser proxy.
+The host connection needs a writable `/dev/net/tun`. The router assigns the host a DHCP lease on `wndr0`. The [lease script](lan-lease.sh) applies the address and subnet only. The host keeps its default route and DNS because QEMU uses that connection for the WAN.
 
-If the guest shell works but the panel does not open, run `ip route get 192.168.1.1` in a second terminal on the Linux host. With factory settings, look for `dev wndr0` and `src 192.168.1.250`. A successful ping from the guest to the Internet only tests the WAN.
+If the panel does not open, check `nvram panel lan` in the guest and `ip -4 addr show wndr0` on the host. With factory settings, `ip route get 192.168.1.1` should show `dev wndr0` and the leased source address. Exclude the router address from any browser proxy.
 
-If the Linux routing table already covers that subnet, the automatic host connection stops. Check for overlap with your home network or VPN, including networks on the Windows side of WSL. Leave existing routes alone. Use `./run.sh --console` for the serial console alone or [connect an isolated lab](#connect-lan-clients) through an existing bridge. For a custom subnet, configure your own TAP and host address, then use `./run.sh --lan1=tap:mytap`. See `nvram panel help` for `lan set`.
+If the offered subnet overlaps an existing Linux route, the host skips that address and the console stays available. Check for overlap with your home network or VPN, including the Windows side of WSL. Use `nvram panel help` for `lan set`. After changing subnets, power off and run `./run.sh` again for a new lease.
+
+If you disabled LAN DHCP, use `./run.sh --console` to turn it back on or supply a TAP with your own static address using `./run.sh --lan1=tap:mytap`. Only the automatic host connection needs `udhcpc`.
 
 The temporary TAP is `wndr0` for the host and `wndrN` for a bridge on LAN N. If a session is interrupted, confirm QEMU has stopped and the TAP belongs to this session before removing it, for example with `sudo ip tuntap del dev wndr0 mode tap`.
 
@@ -194,7 +196,7 @@ The four jacks share one LAN, just like the ports on a switch. Pick any combinat
 
 | Example | What plugs into that jack |
 | --- | --- |
-| `--lan4=host` | This Linux host, with access to the whole factory LAN |
+| `--lan4=host` | This Linux host, using DHCP on LAN4 |
 | `--lan1=bridge:br-lab` | All clients on an existing, isolated Linux bridge |
 | `--lan2=tap:labtap` | A TAP you already own and configured |
 | `--lan3=socket:23001` | One local Ethernet peer, such as a second QEMU process |

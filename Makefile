@@ -58,7 +58,7 @@ service-libs: openssl zlib libevent
 all: kernel ramdisk
 	@echo 'Built build/vmlinux and build/router.cpio.'
 	@if test ! -e local/state.ext4; then echo 'For a new router, run ./create-disk.sh once.'; fi
-	@echo 'Start with ./run.sh and open http://192.168.1.1/ in your Linux browser.'
+	@echo 'Start with ./run.sh and open the panel URL it prints in your Linux browser.'
 	@echo 'For the serial console alone, use ./run.sh --console.'
 
 # Install a standalone copy. Each instance owns its private settings disk.
@@ -67,7 +67,7 @@ run_dir := $(DESTDIR)$(PREFIX)
 install: kernel ramdisk
 	@test -n "$(run_dir)" && test "$(run_dir)" != /
 	mkdir -p -m 700 "$(run_dir)"
-	install -m 755 run.sh create-disk.sh "$(run_dir)/"
+	install -m 755 run.sh lan-lease.sh create-disk.sh "$(run_dir)/"
 	install -m 644 build/vmlinux build/router.cpio README.md "$(run_dir)/"
 	cp -R LICENSES docs "$(run_dir)/"
 	@echo 'Installed in $(run_dir). Existing settings are untouched.'

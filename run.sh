@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Run a finished image. All paths are relative to this script.
 set -eu
-CDPATH= cd -P -- "$(dirname -- "$0")"
+CDPATH='' cd -P -- "$(dirname -- "$0")"
 
 usage='Usage: ./run.sh [--offline] [--lan] [--lan1=LINK ... --lan4=LINK]
        ./run.sh [--offline] --console
@@ -11,7 +11,7 @@ usage='Usage: ./run.sh [--offline] [--lan] [--lan1=LINK ... --lan4=LINK]
   Custom links replace that default. The serial console stays available.
   --console         Leave all four LAN ports unplugged
   --lan             Add this host on the first free LAN port
-  --lanN=host       Put this host on port N (192.168.1.250/24)
+  --lanN=host       Connect this host to port N using DHCP
   --lanN=tap:NAME   Use an existing TAP, configured by you
   --lanN=bridge:BR  Attach to an existing isolated Linux bridge
   --lanN=socket:P   Listen on 127.0.0.1:P for one Ethernet peer
@@ -168,19 +168,17 @@ if [ "$managed" = yes ]; then
 fi
 
 if [ "$host" = yes ]; then
-    # The host gets a connected subnet route, so check both wider and narrower routes.
-    narrow=$(ip -4 route show table all root 192.168.1.0/24) &&
-    wide=$(ip -4 route show table all match 192.168.1.0/24) ||
-        lan_error 'Could not check the host routing table.'
-    wide=$(printf '%s\n' "$wide" | sed '/^default /d')
-    if [ -n "$narrow" ] || [ -n "$wide" ]; then
-        lan_error 'An existing route overlaps 192.168.1.0/24. See README.md for other LAN options.'
-    fi
+    command -v udhcpc >/dev/null || lan_error 'Install udhcpc for the host connection (sudo apt install udhcpc).'
+    [ -x ./lan-lease.sh ] || lan_error 'Missing executable lan-lease.sh beside run.sh.'
 fi
 
 # Only TAPs created here belong to the launcher. Leave borrowed links alone.
 created=
+dhcp=
 remove_lan() {
+    if [ -n "$dhcp" ] && kill "$dhcp" 2>/dev/null; then
+        wait "$dhcp" || :
+    fi
     for tap in $created; do
         ip tuntap del dev "$tap" mode tap 2>/dev/null ||
             echo "Remove the temporary LAN with sudo ip tuntap del dev $tap mode tap" >&2
@@ -213,9 +211,7 @@ for link in "$lan1" "$lan2" "$lan3" "$lan4"; do
             echo "Setting up $tap on LAN$n with sudo."
             sudo ip tuntap add dev "$tap" mode tap user "$(id -u)"
             created="$tap $created"
-            if [ "$link" = host ]; then
-                sudo ip addr add 192.168.1.250/24 dev "$tap"
-            else
+            if [ "$link" != host ]; then
                 sudo ip link set dev "$tap" master "$value"
                 echo "LAN$n connected to bridge $value."
             fi
@@ -226,7 +222,10 @@ for link in "$lan1" "$lan2" "$lan3" "$lan4"; do
 done
 
 if [ "$host" = yes ]; then
-    echo 'Open http://192.168.1.1/ in your Linux browser once the router starts.'
+    # Keep the lease renewed while QEMU owns the console and the disk lock.
+    echo 'Waiting for the router to offer wndr0 a DHCP lease.'
+    sudo -n udhcpc -f -i wndr0 -t 8 -s "$PWD/lan-lease.sh" </dev/null >/dev/null 9<&- &
+    dhcp=$!
 elif [ "$console" = yes ]; then
     echo 'Console only. All LAN ports are unplugged.'
 fi
