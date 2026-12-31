@@ -162,19 +162,17 @@ static int bk_preview(const struct bk_file *f,struct bk_plan *p,unsigned char re
     bk_hash(pair,sizeof pair,receipt);return 1;
 }
 static int bk_answer(const char *problem){
-    headers(1);
     printf("{\"schema\":1,\"accepted\":false,\"step\":\"%s\"}\n",problem);
     return 0;
 }
 static int bk_web(char op,const unsigned char *d){
     struct bk_file f;struct bk_plan p;unsigned char receipt[32];
     if(op=='Z'){
-        headers(1);printf("{\"schema\":1,\"status\":\"%s\"}\n",bk_status());return 0;
+        printf("{\"schema\":1,\"status\":\"%s\"}\n",bk_status());return 0;
     }
     if(!bk_idle())return bk_answer("busy");
     if(op=='K'){
-        if(!bk_export(&f))return unavailable();
-        puts("Content-Type: application/octet-stream\nCache-Control: no-store\n");
+        if(!bk_export(&f))return 1;
         return fwrite(&f,1,sizeof f,stdout)==sizeof f?0:1;
     }
     memcpy(&f,d,sizeof f);
@@ -182,9 +180,8 @@ static int bk_web(char op,const unsigned char *d){
     if(op=='X'){
         if(memcmp(receipt,d+sizeof f,32))return bk_answer("changed");
         if(!bk_queue(&f))return bk_answer("queue");
-        headers(1);puts("{\"schema\":1,\"accepted\":true,\"restarting\":true}");return 0;
+        puts("{\"schema\":1,\"accepted\":true,\"restarting\":true}");return 0;
     }
-    headers(1);
     printf("{\"schema\":1,\"accepted\":true,\"name\":\"%s\",\"ip\":\"%s\",\"mask\":\"%s\","
            "\"dhcp\":%s,\"wan\":\"%s\",\"reservations\":%u,\"routes\":%u,\"forwards\":%u,\"receipt\":\"",
            f.lan+3,p.lan.address,p.lan.netmask,f.lan[0]?"true":"false",p.wan.v[PROTO],f.nr,f.ns,f.nf);

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * Local operator entry. No listener, HTTP, CGI session key, raw action code,
+ * Local operator entry. No listener, HTTP, relay key, raw action code,
  * command interpreter or per-user console state. One foreground invocation.
  */
 #include <termios.h>

@@ -184,7 +184,6 @@ launch() {
         unset LD_PRELOAD LD_LIBRARY_PATH
         cd /router || exit 1
         case "$1" in
-            boa) export TMP=/router/tmp; exec /router/bin/boa-local -c /router -d ;;
             admin) exec /router/bin/lan-admin ;;
             probe) exec /router/bin/router-wan-probe --watch ;;
             tor|privoxy) exec /router/bin/router-control proxy-start "$1" ;;
@@ -218,12 +217,9 @@ watch() {
         fi
     fi
     [ "$bad" -le 3 ] && [ -z "$request" ] || return 0
-    if [ "$1" = admin ]; then alive "$boa" "$boa_tick" || return 0; fi
     launch "$1"
 }
 services() {
-    watch boa "$boa" "$boa_tick" "$boa_bad" "$boa_good"
-    boa=$pid boa_tick=$born boa_bad=$bad boa_good=$good
     watch probe "$probe" "$probe_tick" "$probe_bad" "$probe_good"
     probe=$pid probe_tick=$born probe_bad=$bad probe_good=$good
     watch admin "$admin" "$admin_tick" "$admin_bad" "$admin_good"
@@ -271,20 +267,19 @@ service_signal() {
 signal_all() {
     proxy_signal "$1"
     service_signal "$admin" "$admin_tick" "$1"
-    service_signal "$boa" "$boa_tick" "$1"
     service_signal "$probe" "$probe_tick" "$1"
 }
 services_alive() {
     proxy_alive ||
-    ! ended "$admin" "$admin_tick" || ! ended "$boa" "$boa_tick" ||
+    ! ended "$admin" "$admin_tick" ||
         ! ended "$probe" "$probe_tick"
 }
 reset_roles() {
     reset_proxy
-    admin= boa= probe=
-    admin_tick= boa_tick= probe_tick=
-    admin_good=0 boa_good=0 probe_good=0
-    admin_bad=0 boa_bad=0 probe_bad=0
+    admin= probe=
+    admin_tick= probe_tick=
+    admin_good=0 probe_good=0
+    admin_bad=0 probe_bad=0
 }
 stop_services() {
     signal_all TERM
@@ -299,7 +294,6 @@ stop_services() {
     reap "$tor" "$tor_tick"
     reap "$proxy" "$proxy_tick"
     reap "$admin" "$admin_tick"
-    reap "$boa" "$boa_tick"
     reap "$probe" "$probe_tick"
     reset_roles
 }

@@ -27,9 +27,7 @@
 #include <event2/buffer.h>
 #include <event2/keyvalq_struct.h>
 #include <json-c/json.h>
-#define BOA_PORT 8081
 static char secret[65];
-#define SESSION_TOKEN secret
 #include "backend.h"
 #include "forms.h"
 #include "static-form.h"
@@ -90,30 +88,9 @@ static int identify(const char *s){
         if(sessions[i].until>clock_s()&&memeql_sec(found,sessions[i].id,64))return i;
     return -1;
 }
-/* Only a fixed numeric table can address Boa, always at 127.0.0.1.
- * Copy no HTTP headers from Boa and never expose the account-read reply. */
-static size_t read_boa(unsigned id,const unsigned char *data,unsigned char **payload){
-    size_t n=fetch(id,data);
-    if(n<15||(memcmp(body,"HTTP/1.0 200 ",13)&&memcmp(body,"HTTP/1.1 200 ",13)))return 0;
-    body[n]=0;
-    unsigned char *p=memmem(body,n,"\r\n\r\n",4);
-    if(p)p+=4;
-    else {p=memmem(body,n,"\n\n",2);if(!p)return 0;p+=2;}
-    size_t len=n-(size_t)(p-body);
-    for(char *s=(char*)body;s<(char*)p;){
-        char *end=memchr(s,'\n',(size_t)((char*)p-s));if(!end)return 0;
-        if(!strncasecmp(s,"Content-Length:",15)){
-            char *tail;unsigned long k=strtoul(s+15,&tail,10);
-            if((tail!=end&&tail!=end-1)||k!=len)return 0;
-        }
-        if(!strncasecmp(s,"Transfer-Encoding:",18))return 0;
-        s=end+1;
-    }
-    *payload=p;return len;
-}
 static Form *query(unsigned id,const unsigned char *data){
     unsigned char *p=NULL;
-    size_t n=read_boa(id,data,&p);
+    size_t n=read_worker(id,data,&p);
     Form *o=parse(p,n);
     if(!o)return NULL;
     if(!json_object_is_type(field(o,"schema"),json_type_int)||json_object_get_int(field(o,"schema"))!=1){
@@ -125,7 +102,7 @@ static int accepted(Form *o){
     return o&&json_object_is_type(field(o,"accepted"),json_type_boolean)&&json_object_get_boolean(field(o,"accepted"));
 }
 /* The LAN listener owns the connection. Never use a supplied header,
- * the local CGI peer, an account name or a guessed address for a login. */
+ * the worker, an account name or a guessed address for a login. */
 static void audit(Request *request, unsigned char outcome){
     struct evhttp_connection *connection=evhttp_request_get_connection(request);
     if(!connection)return;
@@ -203,41 +180,43 @@ static void boot_reply(Request *r,int reboot){
  * open panels and keep the event loop free to handle other pages. */
 static Request *service_readers[16];
 static unsigned service_count;
-static void services_done(Request *res,void *unused){
-    (void)unused;
-    struct evbuffer *buf=res&&evhttp_request_get_response_code(res)==200?
-        evhttp_request_get_input_buffer(res):NULL;
-    size_t n=buf?evbuffer_get_length(buf):0;
-    const unsigned char *data=n?evbuffer_pullup(buf,-1):NULL;
+static struct event *service_event;
+static unsigned char service_body[4097];
+static size_t service_length;
+static void services_done(int fd,int complete){
+    if(service_event)event_free(service_event);
+    service_event=NULL;
+    if(fd>=0)close(fd);
+    Form *json=complete?parse(service_body,service_length):NULL;
     while(service_count){
         Request *r=service_readers[--service_count];
-        if(data)reply(r,200,JSON,data,n);else unavailable(r);
+        if(json)reply(r,200,JSON,service_body,service_length);else unavailable(r);
     }
+    if(json)json_object_put(json);
+    service_length=0;
 }
-static void services_get(Request *r,const char *path){
+static void services_read(int fd,short events,void *unused){
+    (void)unused;
+    if(events&EV_TIMEOUT){services_done(fd,0);return;}
+    while(service_length<sizeof service_body){
+        ssize_t n=recv(fd,service_body+service_length,
+                       sizeof service_body-service_length,MSG_DONTWAIT);
+        if(n<0&&errno==EINTR)continue;
+        if(n<0&&(errno==EAGAIN||errno==EWOULDBLOCK))return;
+        if(n<=0){services_done(fd,n==0);return;}
+        service_length+=(size_t)n;
+    }
+    services_done(fd,0);
+}
+static void services_get(Request *r,unsigned id){
     if(service_count>=sizeof service_readers/sizeof *service_readers){unavailable(r);return;}
     service_readers[service_count++]=r;
     if(service_count>1)return;
     struct event_base *base=evhttp_connection_get_base(evhttp_request_get_connection(r));
-    struct evhttp_connection *c=evhttp_connection_base_new(base,NULL,"127.0.0.1",BOA_PORT);
-    if(!c){services_done(NULL,NULL);return;}
-    evhttp_connection_set_max_headers_size(c,4096);
-    evhttp_connection_set_max_body_size(c,4096);
-    evhttp_connection_set_timeout(c,7);
-    Request *req=evhttp_request_new(services_done,NULL);
-    if(req){
-        char host[32];
-        snprintf(host,sizeof host,"127.0.0.1:%u",(unsigned)BOA_PORT);
-        struct evkeyvalq *h=evhttp_request_get_output_headers(req);
-        if(evhttp_add_header(h,"Host",host)||evhttp_add_header(h,"Connection","close"))
-            evhttp_request_free(req);
-        else if(!evhttp_make_request(c,req,EVHTTP_REQ_GET,path)){
-            evhttp_connection_free_on_completion(c);
-            return;
-        }
-    }
-    evhttp_connection_free(c);
-    services_done(NULL,NULL);
+    int fd=open_job(id);
+    struct timeval limit={7,0};
+    if(fd>=0)service_event=event_new(base,fd,EV_READ|EV_PERSIST,services_read,NULL);
+    if(!service_event||event_add(service_event,&limit))services_done(fd,0);
 }
 /* Map only the files named in routes.h while /router is accessible.
  * The panel keeps read-only mappings, with no directory or file handles
@@ -277,9 +256,9 @@ static void get(Request *r,const char *path,int auth){
         if(p->data)reply(r,200,p->type,p->data,p->length);else unavailable(r);
         return;
     }
-    for(unsigned i=0;i<sizeof paths/sizeof paths[0];i++)if(!strcmp(path,paths[i])){
-        if(!strcmp(paths[i],"/cgi-bin/services.cgi")){services_get(r,paths[i]);return;}
-        unsigned char *p=NULL;size_t n=read_boa(i,NULL,&p);
+    for(unsigned i=0;i<READERS;i++)if(!strcmp(path,readers[i].path)){
+        if(!strcmp(path,"/cgi-bin/services.cgi")){services_get(r,i);return;}
+        unsigned char *p=NULL;size_t n=read_worker(i,NULL,&p);
         if(n)reply(r,200,JSON,p,n);else unavailable(r);
         return;
     }
@@ -307,7 +286,7 @@ static void post(Request *r,const char *path,int session,Form *f){
         for(unsigned i=0;i<5;i++)if(!strcmp(path,actions[i]))id=128+i;
     }
     if(!id){bad(r);return;}
-    unsigned char *p=NULL;size_t n=read_boa(id,d,&p);
+    unsigned char *p=NULL;size_t n=read_worker(id,d,&p);
     Form *o=parse(p,n);
     if(!o||json_object_get_int(field(o,"schema"))!=1)unavailable(r);
     else if(id==131&&accepted(o))boot_reply(r,1);
@@ -351,6 +330,7 @@ static void serve(Request *r,void *unused){
 }
 int main(int argc,char **argv){
     signal(SIGPIPE,SIG_IGN);
+    if(argc!=1||geteuid()!=0||start_launcher(argv[0]))return 1;
     int fd=socket(AF_INET,SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK,0),one=1;
     struct sockaddr_in a={.sin_family=AF_INET};
     if(fd<0||setsockopt(fd,SOL_SOCKET,SO_REUSEADDR,&one,sizeof one))return 1;
@@ -359,8 +339,7 @@ int main(int argc,char **argv){
     if(!boot||fscanf(boot,"%8x",&generation)!=1)return 1;
     fclose(boot);
     if(!generation)generation=1;
-    (void)argv;
-    if(argc!=1||geteuid()!=0||setsockopt(fd,SOL_SOCKET,SO_BINDTODEVICE,"br0",4))return 1;
+    if(setsockopt(fd,SOL_SOCKET,SO_BINDTODEVICE,"br0",4))return 1;
     if(!lan_live())return 1;
     a.sin_port=htons(80);a.sin_addr.s_addr=htonl(lan_now.ip);
     /* Bind only to br0 and its live address while still privileged.

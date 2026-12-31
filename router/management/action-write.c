@@ -55,7 +55,7 @@ static int run_fixed_status(const char *p,const char *arg,const char *arg2,unsig
         if(chdir("/")!=0){if(helper_log)perror("original service helper chdir");_exit(126);}
         int fd=open("/dev/null",O_RDWR);
         if(fd<0||dup2(fd,0)<0)_exit(126);
-        /* Keep service diagnostics off the CGI response pipe. */
+        /* Keep service diagnostics off the panel response stream. */
         if(helper_log){
             if(dup2(STDERR_FILENO,STDOUT_FILENO)<0)_exit(126);
         }else if(dup2(fd,1)<0||dup2(fd,2)<0)_exit(126);

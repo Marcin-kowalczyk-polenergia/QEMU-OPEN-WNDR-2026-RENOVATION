@@ -48,17 +48,6 @@ static struct page {
     { .path = "/css/fields.css", .type = "text/css; charset=utf-8" },
 };
 
-static const char *const paths[] = {
-    "/cgi-bin/state.cgi",
-    "/cgi-bin/services.cgi",
-    "/cgi-bin/logs.cgi",
-    "/cgi-bin/wan-status.cgi",
-    "/cgi-bin/dhcp.cgi",
-    "/cgi-bin/config.cgi",
-    "/cgi-bin/static-routes.cgi",
-    "/cgi-bin/forwards.cgi",
-};
-
 static const char *const actions[] = {
     "/action/tor-enable",
     "/action/tor-disable",

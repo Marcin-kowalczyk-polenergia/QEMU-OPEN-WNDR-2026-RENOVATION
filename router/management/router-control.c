@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: MIT
- * 2014-mode direct CGI worker. Root Boa needs no privilege broker/socket.
- * Web actions require the internal key. A separate local entry checks
- * the foreground root UART. Both use the same locked transactions.
- */
+ * The private panel worker and the foreground root console share the
+ * same typed actions and transaction lock. */
 #define _GNU_SOURCE
 #include "lan-plan.h"
 #include <stdlib.h>
@@ -31,19 +29,13 @@
 #endif
 #endif
 
-static void headers(int ok) {
-    if(!ok)puts("Status: 503 Service Unavailable");
-    puts("Content-Type: application/json\nCache-Control: no-store\nX-Content-Type-Options: nosniff\n");
-}
-static int unavailable(void){headers(0);puts("{\"schema\":1,\"error\":\"Metadata unavailable\"}");return 0;}
-static int emit_read(char op,int cgi) {
+static int emit_read(char op) {
     char *buf=NULL;size_t len=0;FILE *out=open_memstream(&buf,&len);int ok=0;
     if(out){
         int rc=op=='J'?!pf_do(PF_JSON,NULL,out):op=='T'?sr_json(out):op=='L'?journal_read(out):op=='D'?dhcp_read(out):config_read(out);
         int cl=fclose(out);ok=rc==0&&cl==0&&len>0&&len<=LIMIT;
     }
-    if(!ok){free(buf);return cgi?unavailable():1;}
-    if(cgi)headers(1);
+    if(!ok){free(buf);return 1;}
     if(op!='L'){fwrite(buf,1,len,stdout);putchar('\n');}
     else{
         fputs("{\"schema\":1,",stdout);
@@ -57,9 +49,8 @@ static int emit_read(char op,int cgi) {
         }
         puts("\"}");
     }
-    free(buf);return cgi?0:!!ferror(stdout);
+    free(buf);return !!ferror(stdout);
 }
-static int direct_read(char op){return emit_read(op,1);}
 static int action_lock(const char *lockpath){
     int fd=open(lockpath,O_RDWR|O_CREAT|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC,0600);
     if(fd<0)return -1;
@@ -110,28 +101,26 @@ static int apply_locked(char op,const unsigned char *d,size_t size,int *restarti
     default: return 0;
     }
 }
-static int direct_action(const char *lockpath){
+static int direct_action(void){
     char b[ACTION_BYTES+1];size_t n=fread(b,1,sizeof b,stdin);
-    if(ferror(stdin)||!action_valid(b,n))return unavailable();
-    /* Retain the old broker's one-action-at-a-time behavior without a
-       resident process. A busy action fails closed instead of overlapping.
-       Arg is a literal from the private root-owned CGI, never HTTP input. */
-    int fd=action_lock(lockpath),ok=0,restarting=0;
-    if(fd<0)return unavailable();
+    if(ferror(stdin)||!action_valid(b,n))return 1;
+    /* Share the action lock with the console, including during an Apply. */
+    int fd=action_lock(STATE_ROOT "/router/action.lock"),ok=0,restarting=0;
+    if(fd<0)return 1;
     if(strchr("KUXZ",b[64])){
         int rc=bk_web(b[64],(const unsigned char*)b+65);close(fd);return rc;
     }
     if(b[64]=='G'){
         char v[ADMIN_SIZE+1]={0};
         ok=admin_read(v);close(fd);
-        if(!ok)return unavailable();
-        headers(1);printf("{\"schema\":1,\"verifier\":\"%s\"}\n",v);return 0;
+        if(!ok)return 1;
+        printf("{\"schema\":1,\"verifier\":\"%s\"}\n",v);return 0;
     }
     if(b[64]=='A')ok=management_event((const unsigned char *)b+65);
     else if(b[64]=='P')ok=admin_change(b+65);
     else ok=apply_locked(b[64],(const unsigned char*)b+65,n-65,&restarting);
 #ifdef WNDR_MANAGED
-    if(restarting){close(fd);headers(1);puts("{\"schema\":1,\"accepted\":true,\"restarting\":true}");return 0;}
+    if(restarting){close(fd);puts("{\"schema\":1,\"accepted\":true,\"restarting\":true}");return 0;}
     if(!ok&&(b[64]=='I'||b[64]=='H'||b[64]=='T'||b[64]=='J')){
         close(fd);
         FILE *console=fopen(STATE_ROOT "/dev/console","a");
@@ -140,27 +129,26 @@ static int direct_action(const char *lockpath){
                     b[64]=='I'?"WAN":b[64]=='T'?"Static route":b[64]=='J'?"Port forwarding":"LAN",failed_at,restoration);
             fclose(console);
         }
-        headers(1);
         printf("{\"schema\":1,\"accepted\":false,\"step\":\"%s\",\"restore\":\"%s\"}\n",failed_at,restoration);
         return 0;
     }
 #endif
     if(tor_result){
-        close(fd);headers(1);
+        close(fd);
         printf("{\"schema\":1,\"accepted\":%s,\"reason\":\"%s\",\"process_mask\":%u,"
                "\"listener_mask\":%u,\"tcp4_mask\":%u,\"tcp6_mask\":%u}\n",
                ok?"true":"false",tor_result,seen_procs,seen_ports,tcp4_mask,tcp6_mask);
         return 0;
     }
     close(fd);
-    if(!ok)return unavailable();
-    headers(1);puts("{\"schema\":1,\"accepted\":true}");return 0;
+    if(!ok)return 1;
+    puts("{\"schema\":1,\"accepted\":true}");return 0;
 }
 #include "panel.h"
 #include "proxy-start.h"
 int main(int argc,char **argv){
     if(argc>=2&&!strcmp(argv[1],"panel"))return panel(argc-2,argv+2);
-    if(getuid()!=SERVER_UID||geteuid()!=SERVER_UID)return unavailable();
+    if(getuid()!=SERVER_UID||geteuid()!=SERVER_UID)return 1;
 #ifdef WNDR_NETWORK
 #ifdef WNDR_MANAGED
     if(argc==2&&(!strcmp(argv[1],"restore-recover")||!strcmp(argv[1],"restore-apply")||
@@ -175,22 +163,22 @@ int main(int argc,char **argv){
     if(!lan_live())return 1;
     if(argc==3&&!strcmp(argv[1],"proxy-start"))return proxy_start(argv[2]);
     if(argc==2&&!strcmp(argv[1],"forwards-boot"))return pf_boot()?0:1;
-    if(argc==2&&!strcmp(argv[1],"forwards"))return direct_read('J');
+    if(argc==2&&!strcmp(argv[1],"forwards"))return emit_read('J');
     if(argc==2&&(!strcmp(argv[1],"forwards-up")||!strcmp(argv[1],"forwards-down"))){
         int ok=pf_do(!strcmp(argv[1],"forwards-up")?PF_UPLINK:PF_DOWNLINK,NULL,NULL);
         if(!ok)fprintf(stderr,"Port forwarding update failed at %s\n",failed_at);
         return ok?0:1;
     }
     if(argc==2&&!strcmp(argv[1],"routes-boot"))return sr_restore_boot()?0:1;
-    if(argc==2&&!strcmp(argv[1],"routes"))return direct_read('T');
+    if(argc==2&&!strcmp(argv[1],"routes"))return emit_read('T');
     if(argc==2&&(!strcmp(argv[1],"wan-boot")||!strcmp(argv[1],"wan-shutdown")||
                  !strcmp(argv[1],"wan-check")))return wan_lifecycle(argv[1]);
     if(argc==2&&!strcmp(argv[1],"seed-lan"))return seed_lan()?0:1;
 #endif
 #endif
-    if(argc==2&&!strcmp(argv[1],"logs"))return direct_read('L');
-    if(argc==2&&!strcmp(argv[1],"dhcp"))return direct_read('D');
-    if(argc==2&&!strcmp(argv[1],"config"))return direct_read('C');
-    if(argc==3&&!strcmp(argv[1],"action")&&argv[2][0]=='/')return direct_action(argv[2]);
+    if(argc==2&&!strcmp(argv[1],"logs"))return emit_read('L');
+    if(argc==2&&!strcmp(argv[1],"dhcp"))return emit_read('D');
+    if(argc==2&&!strcmp(argv[1],"config"))return emit_read('C');
+    if(argc==2&&!strcmp(argv[1],"action"))return direct_action();
     return 2;
 }

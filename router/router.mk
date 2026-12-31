@@ -12,7 +12,7 @@ PRODUCTS = $(addprefix build/,$(NAMES))
 
 .PHONY: router management network utilities
 router: management network utilities
-management: $(addprefix build/,boa-local router-control lan-admin router-state router-wan-probe nvram)
+management: $(addprefix build/,router-control lan-admin router-state router-wan-probe nvram)
 network: $(addprefix build/,brctl udhcpd fw-source vconfig)
 utilities: $(addprefix build/,ntpclient bzip2 pci-irqs platform)
 $(PRODUCTS): router/router.mk | build
@@ -77,11 +77,6 @@ $(OBJ)/%.o: router/%.c router/router.mk router/link.mk
 	$(MIPS_CC) $(CFLAGS_LOCAL) -MMD -MP -c $< -o $@
 
 -include $(foreach name,$(STATIC_PROGRAMS),$(addprefix $(OBJ)/,$(addsuffix .d,$($(name)_OBJS))))
-
-# Boa 0.94.13 uses local header names, including the generated grammar header.
-$(OBJ)/boa/%.o: router/boa/%.c $(wildcard router/boa/*.h) router/router.mk router/link.mk
-	@mkdir -p $(@D)
-	cd router/boa && LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1797724800 $(MIPS_CC) -static $(boa-local_LINK) -c $*.c -o ../../$@
 
 # Reuse a MIPS development tree if supplied.
 ifeq ($(DEPS),build/libraries/deps)

@@ -3,7 +3,7 @@
 MIPS_CC ?= mipsel-linux-gnu-gcc
 OBJ ?= build/objects
 OUT ?= build/relinked
-GNU_STATIC := router-control lan-admin router-state router-wan-probe brctl udhcpd fw-source boa-local
+GNU_STATIC := router-control lan-admin router-state router-wan-probe brctl udhcpd fw-source
 UCLIBC ?= system/uclibc/work/uClibc-0.9.29
 UCLIBC_STATIC := ntpclient pci-irqs vconfig bzip2
 STATIC_PROGRAMS := $(GNU_STATIC) $(UCLIBC_STATIC)
@@ -24,7 +24,6 @@ router-wan-probe_OBJS := wan/wan-probe event/journal
 brctl_OBJS := $(addprefix bridge-utils/,$(BR))
 udhcpd_OBJS := $(addprefix udhcp/,$(DH)) event/journal
 fw-source_OBJS := libiptc/fw-rules libiptc/libiptc/libip4tc
-boa-local_OBJS := $(addprefix boa/,y.tab lex.yy alias boa buffer cgi cgi_header config escape get hash ip log mmap_cache pipe queue read request response select signals util sublog timestamp)
 
 router-state_LINK := $(O32) -Os -s -Wl,--gc-sections
 router-wan-probe_LINK := $(router-state_LINK)
@@ -44,7 +43,6 @@ lan-admin_LDLIBS := $(router-control_LDLIBS)
 brctl_LINK := $(O32) -Os -fPIC -s
 udhcpd_LINK := -O2 -fno-strict-aliasing -fomit-frame-pointer
 fw-source_LINK := -O2 -fno-strict-aliasing
-boa-local_LINK := $(O32) -no-pie -fno-pie -fcommon -std=gnu89 -Os -s -D_GNU_SOURCE -fstack-protector-strong -ffunction-sections -fdata-sections -Wl,--gc-sections -I.
 
 .PHONY: relink
 relink: $(addprefix $(OUT)/,$(STATIC_PROGRAMS))

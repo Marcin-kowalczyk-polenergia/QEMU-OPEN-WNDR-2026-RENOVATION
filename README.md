@@ -24,7 +24,7 @@ My March 2014 build was based on NETGEAR firmware **V1.0.0.42_1.0.25**. The five
 
 The old kernel expected a Broadcom board. Linux 6.1.195 now drives five emulated Ethernet adapters. Four form the LAN bridge and one handles the WAN. Linux routes the packets and performs NAT. There are no emulated radios.
 
-Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. The 2014 restoration used Boa in place of the original `httpd`. In this edition, `lan-admin` handles sign-in and serves the pages directly. Boa runs the CGI workers on guest loopback.
+Where I couldn't confirm permission to redistribute a vendor component, I used an open-source alternative. The 2014 restoration used Boa in place of the original `httpd`. In this edition, `lan-admin` handles sign-in and serves the pages directly. It runs as an unprivileged user on the LAN bridge. A private [launcher](router/management/workers.h) starts the existing status readers and settings controller inside the guest. The panel URLs stay the same.
 
 I kept the familiar Basic and Advanced tabs and rewrote much of the web interface, including the live status displays and settings forms. New management code handles DHCP, port forwarding, static routes and backups.
 

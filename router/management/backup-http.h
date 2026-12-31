@@ -11,7 +11,7 @@ static int bk_request(Request *r,const char *uri,struct evbuffer *in,size_t n,
        (n&&(!type||strcmp(type,"application/octet-stream")))){bad(r);return 1;}
     unsigned char *data=n?evbuffer_pullup(in,-1):NULL,*p=NULL;
     if(n&&!data){bad(r);return 1;}
-    size_t len=read_boa(id,data,&p);
+    size_t len=read_worker(id,data,&p);
     if(data)explicit_bzero(data,n);
     if(id==145){
         if(len==BK_SIZE&&!memcmp(p,BK_TAG,sizeof BK_TAG)){

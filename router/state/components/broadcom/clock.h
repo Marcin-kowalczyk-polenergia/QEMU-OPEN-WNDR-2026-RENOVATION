@@ -17,7 +17,7 @@
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  * $Id: broadcom.c 245445 2011-03-10 02:04:28Z rnuti $
  */
-/* 2026 adapter. Each worker is a one-request CGI. Consume each returned
+/* 2026 adapter. Each worker handles one request. Consume each returned
  * static string before reusing its formatter. The 2014 inputs use 32-bit
  * unsigned seconds. The longest possible day count is 49710. */
 #include <limits.h>

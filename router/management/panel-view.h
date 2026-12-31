@@ -8,11 +8,11 @@ static void read_exec(const char *mode){
     perror("panel reader");_exit(1);
 }
 static int panel_json(const char *key){
-    if(!strcmp(key,"config"))return emit_read('C',0);
-    if(!strcmp(key,"dhcp"))return emit_read('D',0);
-    if(!strcmp(key,"forwards"))return emit_read('J',0);
-    if(!strcmp(key,"routes"))return emit_read('T',0);
-    if(!strcmp(key,"logs"))return emit_read('L',0);
+    if(!strcmp(key,"config"))return emit_read('C');
+    if(!strcmp(key,"dhcp"))return emit_read('D');
+    if(!strcmp(key,"forwards"))return emit_read('J');
+    if(!strcmp(key,"routes"))return emit_read('T');
+    if(!strcmp(key,"logs"))return emit_read('L');
     if(!strcmp(key,"state"))read_exec("all");
     if(!strcmp(key,"ports")||!strcmp(key,"clients")||!strcmp(key,"services")||!strcmp(key,"wan"))read_exec(key);
     return syntax();

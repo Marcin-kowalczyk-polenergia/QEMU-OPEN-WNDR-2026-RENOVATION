@@ -8,5 +8,4 @@ toolchain/** -text
 *.md text eol=lf
 .gitattributes text eol=lf
 bzip2-1.0.8/** -text
-boa/** -text
 curl/** -text

@@ -2,7 +2,7 @@
 
 ## Programs linked with glibc
 
-The eight router programs in the table below use the GNU C Library from the installed MIPS cross compiler. The library is copyright Free Software Foundation, Inc. and the contributors listed in the applicable notices. The [GNU Lesser General Public License, version 2.1](LGPL-2.1.txt) or later applies, subject to the notices in individual files.
+The seven router programs in the table below use the GNU C Library from the installed MIPS cross compiler. The library is copyright Free Software Foundation, Inc. and the contributors listed in the applicable notices. The [GNU Lesser General Public License, version 2.1](LGPL-2.1.txt) or later applies, subject to the notices in individual files.
 
 - Debian 13 uses [glibc 2.40](glibc-2.40-NOTICES.txt). Keep the Debian copyright records for [glibc](debian-glibc-copyright.txt) and the [GCC 14 runtime](debian-gcc-14-copyright.txt).
 - Ubuntu 22.04 uses [glibc 2.35](glibc-2.35-NOTICES.txt). Keep the [Ubuntu copyright record](ubuntu-glibc-copyright.txt).
@@ -23,7 +23,6 @@ The 2026 `curl`, `openssl`, `tor`, `tor-resolve` and `tor-gencert` commands also
 
 | Program | Application and additional notices |
 | --- | --- |
-| `boa-local` | [Boa GPL v2](../boa/Gnu_License), [credits](../boa/CREDITS), [Flex](../boa/Flex-COPYING.txt). Retain the Bison 3.8.2 special exception in both parser outputs and the original source options. |
 | `brctl` | [bridge-utils GPL v2](../bridge-utils/COPYING) and the original file headers. |
 | `fw-source` | [libiptc GPL v2](../libiptc/COPYING) and the Netfilter credits. |
 | `udhcpd` | [udhcp GPL v2](../udhcp/COPYING), [authors](../udhcp/AUTHORS) and credits in the files. The WAN client uses this same file. |
@@ -32,7 +31,7 @@ The 2026 `curl`, `openssl`, `tor`, `tor-resolve` and `tor-gencert` commands also
 | `router-control` | Restoration terms, Broadcom excerpts, [forwarding](../runtime/PORT-FORWARD-NOTICE), [routes](../runtime/STATIC-ROUTE-NOTICE), [json-c](../management/json-c-COPYING.txt) and GNU Nettle. |
 | `lan-admin` | Restoration terms, [json-c](../management/json-c-COPYING.txt), [libevent](../management/libevent-LICENSE.txt) and GNU Nettle. |
 
-Preserve upstream file headers, permissions, exclusions, source options and dated changes. The original contributions retain their [restoration](../MIT.txt), [project](../MIT-project.txt), [wired](../MIT-wired.txt) and [backup](../MIT-backup1.txt) notices. For the four GPL applications the combined application source is supplied under GPL version 2. Include the [library notices](../management/management-notices.txt) and package copyright files with the two management programs. They include additional permissions for material such as the queue and hash headers. Nettle’s headers include a separate rhash notice.
+Preserve upstream file headers, permissions, exclusions, source options and dated changes. The original contributions retain their [restoration](../MIT.txt), [project](../MIT-project.txt), [wired](../MIT-wired.txt) and [backup](../MIT-backup1.txt) notices. For the three GPL applications the combined application source is supplied under GPL version 2. Include the [library notices](../management/management-notices.txt) and package copyright files with the two management programs. They include additional permissions for material such as the queue and hash headers. Nettle’s headers include a separate rhash notice.
 
 Preserve [GPL version 3](GPL-3.0.txt) with the [GCC Runtime Library Exception 3.1](GCC-runtime-exception-3.1.txt) for the applicable compiler runtime code. The exception is specific to the covered files and eligible compilation processes. Each application's terms above continue to apply.
 

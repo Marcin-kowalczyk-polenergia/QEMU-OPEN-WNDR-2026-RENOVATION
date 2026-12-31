@@ -17,7 +17,7 @@
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  * $Id: broadcom.c 245445 2011-03-10 02:04:28Z rnuti $
  */
-/* 2026 Boa adapter. Only the two retained, read-only callbacks are
+/* 2026 panel adapter. Only the two retained, read-only callbacks are
  * included. No vendor headers or generic template interpreter. */
 #include "clock.h"
 #include <sys/utsname.h>
