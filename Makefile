@@ -7,6 +7,7 @@ submake := $(if $(findstring n,$(firstword -$(MAKEFLAGS))),,+)$(MAKE)
 build:
 	mkdir -p $@
 
+include services/libevent.mk
 include router/router.mk
 include kernel/kernel.mk
 include system/system.mk
@@ -14,7 +15,6 @@ RUNTIME := $(CURDIR)/system/uclibc/work
 include services/privoxy.mk
 include services/openssl.mk
 include services/zlib.mk
-include services/libevent.mk
 include services/curl.mk
 include services/tor.mk
 include services/services.mk

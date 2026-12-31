@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: MIT
-# Use the GNU MIPS toolchain used by OpenSSL. Leave the panel library alone.
+# Tor and lan-admin use one MIPS build, including the target's generated headers.
 # TLS belongs to the application. Keep host pkg-config results out of the cross build.
 # This Linux target needs no Windows manifest tool. Avoid probing the host mt.
-libevent_files := build/libevent/lib/libevent.a build/libevent/lib/libevent_pthreads.a \
-                  build/libevent/include/event2/event-config.h build/libevent/include/event2/event.h \
-                  build/libevent/include/event2/thread.h
+libevent_headers := $(addprefix build/libevent/include/event2/,event-config.h event.h thread.h \
+                    buffer.h http.h keyvalq_struct.h util.h visibility.h)
+libevent_files := build/libevent/lib/libevent.a build/libevent/lib/libevent_pthreads.a $(libevent_headers)
+libevent_cflags := -Os -march=mips32 -mabi=32 -ffunction-sections -fdata-sections \
+                   -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2
 
 .PHONY: libevent
 libevent: $(libevent_files)
@@ -13,8 +15,8 @@ $(libevent_files) &: services/src/libevent-2.1.13-stable.tar.gz services/libeven
 	rm -rf build/libevent/src
 	mkdir -p build/libevent/src build/libevent/lib
 	tar -C build/libevent/src --no-same-owner --strip-components=1 -xzf $<
-	cd build/libevent/src && MANIFEST_TOOL=: PKG_CONFIG=/bin/false LDFLAGS=-static \
-	    CFLAGS="-Os -march=mips32 -ffunction-sections -fdata-sections" \
+	cd build/libevent/src && CC="$(MIPS_CC)" MANIFEST_TOOL=: PKG_CONFIG=/bin/false LDFLAGS=-static \
+	    CFLAGS="$(libevent_cflags)" \
 	    ./configure --quiet --build="$$(sh build-aux/config.guess)" --host=mipsel-linux-gnu \
 	    --enable-static --disable-shared --disable-openssl --disable-dependency-tracking \
 	    --disable-samples --disable-libevent-regress

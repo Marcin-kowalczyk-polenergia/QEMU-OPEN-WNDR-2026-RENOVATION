@@ -12,13 +12,6 @@ json-c/json_types.h json-c/json_types.h
 json-c/json_util.h json-c/json_util.h
 json-c/linkhash.h json-c/linkhash.h
 json-c/printbuf.h json-c/printbuf.h
-libevent/include/event2/buffer.h event2/buffer.h
-libevent/include/event2/event-config.h event2/event-config.h
-libevent/include/event2/event.h event2/event.h
-libevent/include/event2/http.h event2/http.h
-libevent/include/event2/keyvalq_struct.h event2/keyvalq_struct.h
-libevent/include/event2/util.h event2/util.h
-libevent/include/event2/visibility.h event2/visibility.h
 nettle/memops.h nettle/memops.h
 nettle/memxor.h nettle/memxor.h
 nettle/nettle-meta.h nettle/nettle-meta.h

@@ -151,7 +151,7 @@ The `privoxy` target produces `build/proxy/privoxy` for the guest. The [build ru
 
 Run `make -j4 service-libs` to build OpenSSL, zlib and libevent together. For a smaller build, name just the targets you need. For example, `make -j4 zlib libevent` leaves OpenSSL alone.
 
-All three use the GNU MIPS compiler and the sources in `services/src/`. The management panel has its own copy of libevent under `router/libraries/`.
+All three use the GNU MIPS compiler and the sources in `services/src/`. The management panel and Tor link the same libevent build. Running `make management` builds libevent if needed and leaves Tor alone.
 
 | Target and build rules | Headers | Output |
 | --- | --- | --- |

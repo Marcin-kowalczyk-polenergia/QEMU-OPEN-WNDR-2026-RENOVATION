@@ -90,8 +90,10 @@ $(DEPS_STAMP): $(shell find router/libraries -type f) router/management/headers
 	rm -rf build/libraries
 	$(submake) -C router/libraries CC="$(MIPS_CC)"
 	touch $@
-$(lan-admin_LIBS): | $(DEPS_STAMP)
+$(router-control_LIBS): | $(DEPS_STAMP)
 	@test -f $@ || { echo "Missing $@. Run make clean and rebuild." >&2; exit 1; }
+$(OBJ)/management/lan-admin.o: $(libevent_headers)
+EVENT_INCLUDES := -isystem build/libevent/include
 endif
 CALLBACKS := rootfs/overlay/rehost/lan-dhcp-service rootfs/overlay/rehost/wan-dhcp-event
 build/network-data.h: $(CALLBACKS) router/management/callbacks.sh | build
@@ -108,5 +110,6 @@ $(OBJ)/management/event-random.o $(OBJ)/management/lan-admin.o: $(DEPS_STAMP)
 $(OBJ)/management/event-random.o: build/random-compat.h
 $(OBJ)/management/lan-admin.o $(OBJ)/management/event-random.o: CFLAGS_LOCAL := \
         $(filter-out -DWNDR_MANAGED -DWNDR_NETWORK,$(STATIC)) $(MGMT)
+$(OBJ)/management/lan-admin.o: CFLAGS_LOCAL += $(EVENT_INCLUDES)
 $(OBJ)/management/event-random.o: CFLAGS_LOCAL += -include build/random-compat.h
 

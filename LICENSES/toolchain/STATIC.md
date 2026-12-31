@@ -11,7 +11,9 @@ Both distributions retain an older version number in the first sentence of their
 
 The two management programs also contain GNU Nettle 3.8.1. This build uses the LGPL version 3 option on the selected dual-licensed files. Preserve the alternatives in the sources. See [LGPL version 3](../management/LGPL-3.0.txt), [GPL version 3](GPL-3.0.txt) and [the Nettle credits](../management/nettle-copyright.txt).
 
-The sources in `router/libraries/` are the units and headers used from json-c 0.16-2, Nettle 3.8.1-2 and libevent 2.1.12-stable-8, including their Debian changes and MIPS configuration headers. The local Makefile builds them with the same cross compiler as the programs. The C library and compiler runtime come from the installed cross toolchain. Check those versions when preparing distribution materials.
+The sources in `router/libraries/` are the units and headers used from json-c 0.16-2 and Nettle 3.8.1-2, including their Debian changes and MIPS configuration headers. The local Makefile builds them with the same cross compiler as the programs. The C library and compiler runtime come from the installed cross toolchain. Check those versions when preparing distribution materials.
+
+`lan-admin` and Tor both use [libevent 2.1.13](../../services/src/libevent-2.1.13-stable.tar.gz). The [build rules](../../services/libevent.mk) generate the MIPS headers and static libraries together. The Debian libevent credits in `LICENSES/management/` describe the earlier 2.1.12 selection.
 
 ### Service commands
 
@@ -48,6 +50,8 @@ Four smaller programs use the guest [uClibc](../uclibc/COPYING.LIB) and its star
 ## Changing a library
 
 The project permits changing the linked libraries, modifying the work for your own use and reverse engineering to debug those modifications. These permissions add no restrictions to the rights in each file. After `make router`, run `make -f router/link.mk DEPS=/path/to/sysroot` from the repository root to relink the objects in `build/objects` with alternate libraries. The new programs go in `build/relinked`. Use a fresh output directory with `OUT=build/another-link` when switching libraries. Keep the corresponding sources, changes and build instructions with the object set. No signing key is needed to relink these programs.
+
+To relink only the panel with a compatible libevent archive, run `make -f router/link.mk LIBEVENT=/path/to/libevent.a OUT=build/panel-link build/panel-link/lan-admin`. With a separate `DEPS` tree the default archive is `usr/lib/mipsel-linux-gnu/libevent.a` under that tree.
 
 For the four small utilities, set `UCLIBC=/path/to/uClibc` on that relink command to select a rebuilt library with its `lib/libc.a` and startup objects. The default tree is `system/uclibc/work/uClibc-0.9.29`.
 

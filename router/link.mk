@@ -33,7 +33,12 @@ lan-admin_LINK := $(router-state_LINK)
 DEPS ?= build/libraries/deps
 LIBDIR = $(DEPS)/usr/lib/mipsel-linux-gnu
 router-control_LIBS = $(LIBDIR)/libjson-c.a $(LIBDIR)/libnettle.a
-lan-admin_LIBS = $(LIBDIR)/libevent.a $(router-control_LIBS)
+ifeq ($(DEPS),build/libraries/deps)
+LIBEVENT ?= build/libevent/lib/libevent.a
+else
+LIBEVENT ?= $(LIBDIR)/libevent.a
+endif
+lan-admin_LIBS = $(LIBEVENT) $(router-control_LIBS)
 router-control_LDLIBS := -pthread -lm -lrt -ldl -latomic
 lan-admin_LDLIBS := $(router-control_LDLIBS)
 brctl_LINK := $(O32) -Os -fPIC -s
