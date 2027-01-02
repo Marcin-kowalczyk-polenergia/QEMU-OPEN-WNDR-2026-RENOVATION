@@ -1,0 +1,75 @@
+#!/bin/sh
+# TestPC in project 03. DHCP supplies the route and DNS on eth1.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+case "$1" in
+  help)
+    echo 'lab          Check the LAN, lease, default route and router web server'
+    echo 'lab youtube  Ask YouTube for its home page over direct HTTPS'
+    echo 'lab live     Compare direct and proxied HTTPS at check.torproject.org'
+    echo 'lab status   Show the address, routes, DNS and UTC clock'
+    exit ;;
+  status)
+    cat /etc/resolv.conf
+    date -u
+    ifconfig eth1
+    route -n
+    exit ;;
+esac
+test -s /tmp/lease && grep -q '^eth1[[:space:]]*00000000[[:space:]]*0101A8C0' /proc/net/route || {
+    echo 'WAIT    No DHCP lease via OpenWNDR yet. Retry lab after startup.'
+    exit 1
+}
+echo "LAN     $(cat /tmp/lease) via 192.168.1.1 on eth1"
+case "$1" in
+  '')
+    code=$(curl -4 -sS --noproxy '*' -m 10 -o /dev/null -w '%{http_code}' http://192.168.1.1/) || exit 1
+    echo "Panel   HTTP $code"
+    [ "$code" = 200 ] || exit 1
+    echo 'LAN OK  No Internet request made. Try lab youtube or lab help.'
+    ;;
+  youtube)
+    echo 'Direct HTTPS through OpenWNDR. This checks the page only.'
+    code=$(curl -4 -sS --noproxy '*' --proto '=https' --connect-timeout 15 -m 45 -o /dev/null -w '%{http_code}' https://www.youtube.com/) || {
+        echo 'Check WAN, DNS, UTC time and certificate trust. Try lab status.'
+        exit 1
+    }
+    echo "YouTube HTTP $code"
+    case "$code" in
+      200) echo 'YouTube answered. Use a graphical browser to test playback.' ;;
+      30?) echo 'Redirect. A browser may need to handle consent or a region setting.' ;;
+      *) echo 'The site responded. The requested page was not confirmed.'; exit 1 ;;
+    esac ;;
+  live)
+    echo 'This sends one direct request and one via Privoxy to check.torproject.org.'
+    echo 'The direct request reveals your normal public IP to that service.'
+    echo -n 'Type LIVE to continue > '
+    read -r answer || exit 1
+    [ "$answer" = LIVE ] || exit 1
+    url=https://check.torproject.org/api/ip
+    umask 077
+    dir=/tmp/compare.$$
+    mkdir "$dir" || exit 1
+    trap 'rm -f "$dir/a" "$dir/b"; rmdir "$dir"' EXIT
+    curl -4 -fsS --noproxy '*' -o "$dir/a" -m 45 "$url" & a=$!
+    curl -4 -fsS --noproxy '' --proxy http://192.168.1.1:9049 -o "$dir/b" -m 85 "$url" & b=$!
+    d=0; p=0; wait "$a" || d=$?; wait "$b" || p=$?
+    answer_for() {
+        if [ "$1" != 0 ]; then echo "curl error $1"; return; fi
+        case "$(tr -d ' \t\n\r' <"$2")" in
+          *'"IsTor":true,'*|*'"IsTor":true}'*) echo true ;;
+          *'"IsTor":false,'*|*'"IsTor":false}'*) echo false ;;
+          *) echo unknown ;;
+        esac
+    }
+    direct=$(answer_for "$d" "$dir/a")
+    proxy=$(answer_for "$p" "$dir/b")
+    echo "Direct   IsTor=$direct"
+    echo "Privoxy  IsTor=$proxy"
+    if [ "$direct" = false ] && [ "$proxy" = true ]; then
+        echo 'PASS    The check service identified only the proxied request as Tor.'
+    else
+        echo 'No clear comparison. Check Internet access and nvram panel tor on the router.'
+        exit 1
+    fi ;;
+  *) echo 'Try lab help.'; exit 1 ;;
+esac

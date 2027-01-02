@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs only on the two static routers in the extended lab.
+role=$(cat /tmp/role)
+case "$role" in
+  r2) target=10.30.0.0; via=10.23.0.2 ;;
+  r3) target=172.20.8.0; via=10.23.0.1 ;;
+  *) echo 'Use transit on R2 or R3.'; exit 1 ;;
+esac
+case "$1" in
+  down) echo "Removing $target/24 via $via"
+        route del -net "$target" netmask 255.255.255.0 gw "$via" || exit 1 ;;
+  up)   echo "Installing $target/24 via $via"
+        route add -net "$target" netmask 255.255.255.0 gw "$via" || exit 1 ;;
+  ''|show) ;;
+  *) echo 'transit show | down | up'; exit 1 ;;
+esac
+route -n

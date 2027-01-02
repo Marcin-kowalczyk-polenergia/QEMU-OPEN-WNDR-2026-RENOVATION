@@ -1,0 +1,30 @@
+#!/bin/sh
+# Probe one independent HTTP listener past each Open WNDR.
+[ "$(cat /tmp/role)" = test ] || { echo 'Run lab on TestPC.'; exit 1; }
+test -s /tmp/lease && grep -q '^eth1[[:space:]]*00000000[[:space:]]*0101A8C0' /proc/net/route || {
+    echo 'WAIT    TestPC is waiting for DHCP on LAN1 of R1.'
+    exit 1
+}
+echo
+echo '  THREE OPEN WNDRs    /    SOURCE ADDRESS AT EACH HOP'
+echo "  Start    TestPC $(cat /tmp/lease) via 192.168.1.1"
+probe() {
+    label=$1
+    server=$2
+    expected=$3
+    ttl=$4
+    src=$(curl -4 --noproxy '*' -fsS -m 5 "http://$server:8080/peer") || {
+        echo "  STOP     $label unreachable. Check the last working hop."
+        exit 1
+    }
+    reply=$(ping -c 1 "$server" 2>&1 | grep 'ttl=')
+    echo "  $label saw $src"
+    echo "           $reply"
+    [ "$src" = "$expected" ] || { echo "  CHECK    Expected source $expected"; exit 1; }
+    case "$reply" in *"ttl=$ttl "*) ;; *) echo "  CHECK    Expected TTL $ttl"; exit 1 ;; esac
+}
+probe 'DevPC ' 10.12.0.20 10.12.0.15 63
+probe 'MidPC ' 10.23.0.20 10.23.0.15 62
+probe 'Origin' 10.30.0.10 10.30.0.15 61
+echo '  PASS     Three distinct WAN sources and three reply TTLs. Offline only.'
+echo

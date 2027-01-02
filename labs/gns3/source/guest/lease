@@ -1,0 +1,20 @@
+#!/bin/sh
+# The test interface is always eth1. No route is learned on the spare NIC.
+[ "$interface" = eth1 ] || exit 1
+case "$1" in
+ deconfig) ifconfig eth1 0.0.0.0 up; rm -f /tmp/lease ;;
+ bound|renew)
+    case "$ip" in 192.168.1.*) ;; *) exit 1 ;; esac
+    [ "${router%% *}" = 192.168.1.1 ] || exit 1
+    ifconfig eth1 "$ip" netmask 255.255.255.0 up || exit 1
+    route del default dev eth1 2>/dev/null
+    route add default gw 192.168.1.1 dev eth1 || exit 1
+    : >/tmp/resolv.conf
+    for ns in $dns; do
+        case "$ns" in *[!0-9.]*) continue ;; esac
+        echo "nameserver $ns" >>/tmp/resolv.conf
+    done
+    echo "$ip" >/tmp/lease
+    ;;
+esac
+exit 0

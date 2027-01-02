@@ -1,0 +1,50 @@
+# Roles for the Figure 7 and static route exercises.
+echo
+if [ -f /tmp/extended ]; then
+    echo "  OPEN WNDR    /    Three routers    /    $role"
+else
+    echo "  OPEN WNDR    /    Figure 7    /    $role"
+fi
+echo
+case "$role" in
+  campus|r2)
+    ifconfig eth0 172.20.8.1 netmask 255.255.255.0 up
+    : >/tmp/campus.leases
+    : >/tmp/udhcpd_resrv.conf
+    /router/dhcp/udhcpd /campus.conf
+    echo "  Campus DHCP offers 172.20.8.15 to the router."
+    echo "  This segment has no external uplink."
+    if [ "$role" = r2 ]; then
+        ifconfig eth1 10.23.0.1 netmask 255.255.255.252 up
+        echo 1 >/proc/sys/net/ipv4/ip_forward
+        transit up
+    fi ;;
+  r3)
+    ifconfig eth0 10.23.0.2 netmask 255.255.255.252 up
+    ifconfig eth1 10.30.0.1 netmask 255.255.255.0 up
+    echo 1 >/proc/sys/net/ipv4/ip_forward
+    transit up ;;
+  origin)
+    ifconfig eth0 10.30.0.10 netmask 255.255.255.0 up
+    route add default gw 10.30.0.1 dev eth0
+    echo 64 >/proc/sys/net/ipv4/ip_default_ttl
+    /bin/witness origin &
+    echo "  Origin    10.30.0.10    HTTP 8080    /    reply TTL 64"
+    echo "  Received requests show their source address here." ;;
+  switch)
+    brctl addbr br0
+    for nic in eth0 eth1 eth2 eth3; do
+      brctl addif br0 "$nic" && ifconfig "$nic" up
+    done
+    ifconfig br0 up
+    echo "  Four-port Ethernet bridge. No IP address or host adapter."
+    brctl show ;;
+  dev)
+    ifconfig eth0 172.20.8.20 netmask 255.255.255.0 up
+    echo 64 >/proc/sys/net/ipv4/ip_default_ttl
+    /bin/witness serve &
+    echo "  DevPC    172.20.8.20    HTTP 8080"
+    echo "  The IP printed for each request comes from the incoming socket."
+    echo "  .15 = router WAN   /   .30 = recovery interface" ;;
+  *) echo "No role selected. Network disabled." ;;
+esac

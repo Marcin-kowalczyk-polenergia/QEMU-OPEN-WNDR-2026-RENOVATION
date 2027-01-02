@@ -1,0 +1,67 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+grep -q ' /dev devtmpfs ' /proc/mounts || mount -t devtmpfs devtmpfs /dev
+mkdir -p /tmp/var/run /tmp/var/log /tmp/var/lib/misc /tmp/var/lock
+ifconfig lo 127.0.0.1 up
+request=
+trap 'request=poweroff' USR1 USR2
+trap 'request=reboot' TERM
+
+# All the lab peers boot their own Malta board, including TestPC.
+# Set PCI interrupt modes before the first Ethernet interface goes up.
+if ! /bin/peer-irqs >/tmp/irq.log 2>&1; then
+    cat /tmp/irq.log
+    echo "Ethernet disabled. Import the original project and keep its MAC addresses."
+    while :; do
+        [ -z "$request" ] || /rehost/platform "$request"
+        sleep 1
+    done
+fi
+cat /tmp/irq.log
+for arg in $(cat /proc/cmdline); do
+    case "$arg" in
+        lab_role=*) role=${arg#lab_role=} ;;
+        lab_id=*) lab_id=${arg#lab_id=} ;;
+    esac
+done
+echo "$role" >/tmp/role
+echo 0 >/proc/sys/net/ipv4/ip_forward
+[ "$lab_id" = 02 ] && : >/tmp/extended
+
+# All four clients use LAN1 on eth1. Only 01 and 02 have a recovery link.
+if [ "$role" = test ]; then
+    ifconfig eth0 0.0.0.0 down
+    ifconfig eth1 up
+    case "$lab_id" in
+        01|02)
+            lab arm 600
+            lab watch </dev/null >/dev/console 2>&1 &
+            echo "NIC 0 returns on a timer, even if the router never boots."
+            ;;
+    esac
+    /router/dhcp/udhcpc -f -i eth1 -p /tmp/udhcpc.pid -s /lease >/tmp/dhcp.log 2>&1 &
+    echo "Open WNDR lab $lab_id    /    TestPC"
+    echo "Wait for DHCP, then type lab here."
+elif [ -r /roles ]; then
+    . /roles
+else
+    echo "No role selected. Network disabled."
+fi
+
+# BusyBox 1.7 ash may defer a trap during wait. Poll the console child
+# so the peer can also accept poweroff while the operator is idle.
+operator=
+while :; do
+    if [ -n "$request" ]; then
+        /rehost/platform "$request"
+        request=
+    fi
+    if [ -z "$operator" ] || [ ! -d "/proc/$operator" ]; then
+        [ -z "$operator" ] || wait "$operator" 2>/dev/null
+        /rehost/platform console </dev/null &
+        operator=$!
+    fi
+    sleep 1
+done
