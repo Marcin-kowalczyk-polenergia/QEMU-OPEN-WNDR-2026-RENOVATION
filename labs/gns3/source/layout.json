@@ -1,0 +1,54 @@
+{
+  "router": {
+    "platform": "mipsel",
+    "ram": 256,
+    "cpus": 1,
+    "adapters": 5,
+    "adapter_type": "e1000",
+    "first_port_name": "LAN1",
+    "port_name_format": "LAN{adapter}",
+    "custom_adapters": [
+      {
+        "adapter_number": 0,
+        "port_name": "LAN1",
+        "mac_address": "52:54:00:12:34:56",
+        "adapter_type": "e1000"
+      },
+      {
+        "adapter_number": 1,
+        "port_name": "WAN",
+        "mac_address": "52:54:00:12:34:57",
+        "adapter_type": "e1000"
+      },
+      {
+        "adapter_number": 2,
+        "port_name": "LAN2",
+        "mac_address": "52:54:00:12:34:58",
+        "adapter_type": "e1000"
+      },
+      {
+        "adapter_number": 3,
+        "port_name": "LAN3",
+        "mac_address": "52:54:00:12:34:59",
+        "adapter_type": "e1000"
+      },
+      {
+        "adapter_number": 4,
+        "port_name": "LAN4",
+        "mac_address": "52:54:00:12:34:5a",
+        "adapter_type": "e1000"
+      }
+    ],
+    "linked_clone": true,
+    "hda_disk_interface": "ide",
+    "boot_priority": "c",
+    "console_type": "telnet",
+    "options": "-M malta -cpu 24Kf -vga none -machine accel=tcg -global e1000.romfile=",
+    "kernel_command_line": "console=ttyS0 rdinit=/init panic=0 i8042.noaux initramfs_async=0"
+  },
+  "images": {
+    "hda_disk_image": "wndr-2026-v1.0.0-state.qcow2",
+    "kernel_image": "wndr-2026-v1.0.0-vmlinux.elf",
+    "initrd": "wndr-2026-v1.0.0-router.cpio.gz"
+  }
+}

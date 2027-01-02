@@ -1,0 +1,13 @@
+# Hosts on the three successive WAN segments.
+case "$role" in
+  dev|mid|origin)
+    case "$role" in
+        dev) ip=10.12.0.20; mode=first ;;
+        mid) ip=10.23.0.20; mode=middle ;;
+        origin) ip=10.30.0.10; mode=origin ;;
+    esac
+    ifconfig eth0 "$ip" netmask 255.255.255.0 up
+    echo 64 >/proc/sys/net/ipv4/ip_default_ttl
+    echo "HTTP witness at $ip on port 8080. Forwarding off. No default route."
+    /bin/witness "$mode" & ;;
+esac

@@ -36,6 +36,10 @@ I kept the familiar Basic and Advanced tabs and rewrote much of the web interfac
 
 The Tor switch is still on the home page, right where I put it in 2014. For [licensing reasons](LICENSES/LICENSING-CHANGES.md#panel), I replaced the original banner and several dashboard icons. I drew the MMXIV lettering for the restoration and MMXXVI for this edition. Three linked routers stand in for the Tor logo.
 
+## Run the thesis in GNS3
+
+[Four GNS3 labs](labs/gns3/README.md) recreate the original two-cable test bench, explore a missing return route, try an optional Internet uplink and trace address translation through three Open WNDRs. Three labs run offline. The Internet lab includes a Firefox node for opening the panel and trying video playback through the router. [Build the projects](labs/gns3/README.md#build) from this checkout or the v1.0.0 kit.
+
 ## Run the router
 
 On Debian or Ubuntu, install the runtime tools once.

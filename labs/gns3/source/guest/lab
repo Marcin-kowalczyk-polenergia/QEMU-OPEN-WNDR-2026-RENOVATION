@@ -1,0 +1,102 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+[ "$(cat /tmp/role)" = test ] || { echo "Run lab on TestPC."; exit 1; }
+now() { read -r secs rest </proc/uptime; clock=${secs%%.*}; }
+timer() {
+    now
+    IFS= read -r deadline </tmp/expiry || deadline=0
+    left=$((deadline-clock))
+}
+up0() { read -r flags </sys/class/net/eth0/flags; [ "$((flags & 1))" -ne 0 ]; }
+safe() {
+    timer
+    [ "$left" -gt 0 ] && ! up0 && [ -f /tmp/lease ] &&
+        grep -q '^eth1[[:space:]]*00000000[[:space:]]*0101A8C0' /proc/net/route
+}
+restore() {
+    ifconfig eth0 172.20.8.30 netmask 255.255.255.0 up || return 1
+    echo
+    echo "  RECOVERY    NIC 0 is back at 172.20.8.30 with no default gateway."
+    echo "  Use lab rescue to check it. Use lab arm 600 to resume testing."
+}
+case "$1" in
+ arm)
+    seconds=${2:-600}
+    case "$seconds" in ''|*[!0-9]*|0*|??????*) echo 'Specify 5 to 86400 seconds.'; exit 1 ;; esac
+    [ "$seconds" -ge 5 ] && [ "$seconds" -le 86400 ] || { echo 'Specify 5 to 86400 seconds.'; exit 1; }
+    now
+    echo $((clock+seconds)) >/tmp/expiry
+    ifconfig eth0 0.0.0.0 down || exit 1
+    echo "  TEST    NIC 0 down. Automatic recovery in $seconds seconds."
+    exit ;;
+ watch)
+    while :; do
+        timer
+        if [ "$left" -le 0 ] && ! up0; then restore; fi
+        sleep 1
+    done ;;
+ recover) echo 0 >/tmp/expiry; up0 || restore; exit ;;
+ rescue)
+    up0 || { echo 'Recovery is down. Wait or type lab recover.'; exit 1; }
+    seen=$(curl -fsS --noproxy '*' -m 5 --interface eth0 http://172.20.8.20:8080/peer) || exit 1
+    [ "$seen" = 172.20.8.30 ] || { echo "Unexpected source $seen"; exit 1; }
+    echo "  RECOVERY OK    DevPC saw $seen directly. This is outside the experiment."
+    exit ;;
+ status) timer; if up0; then echo 'Recovery active'; else echo "Recovery in $left s"; fi
+    ifconfig -a; route -n; exit ;;
+ help)
+    echo 'lab             Run the offline measurements'
+    echo 'lab arm 600     Take NIC 0 down and start a fresh test window'
+    echo 'lab status      Inspect timer, interfaces and routes'
+    echo 'lab recover     Bring NIC 0 back now'
+    echo 'lab rescue      Prove that NIC 0 reaches DevPC directly'
+    exit ;;
+ '') ;;
+ *) echo 'Type lab help.'; exit 1 ;;
+esac
+timer
+echo
+if [ -f /tmp/extended ]; then
+    echo "  THREE ROUTERS    /    TEST PC                         OPEN WNDR"
+else
+    echo "  FIGURE 7    /    TEST PC                              OPEN WNDR"
+fi
+if up0 || [ "$left" -le 0 ]; then
+    echo "  STOP    NIC 0 recovery window. Type lab arm 600 first."; exit 1
+fi
+echo "  01   NIC 0 down    /    recovery in $left s"
+safe || { echo '  WAIT    No valid DHCP route on eth1 yet. Retry lab after startup.'; exit 1; }
+echo "  02   NIC 1 lease $(cat /tmp/lease)    /    gateway 192.168.1.1"
+code=$(curl --noproxy '*' -sS -m 6 -o /dev/null -w '%{http_code}' http://192.168.1.1/) || exit 1
+[ "$code" = 200 ] || { echo "  STOP    Panel returned $code"; exit 1; }
+echo "  03   Router home page    /    HTTP $code"
+seen=$(curl --noproxy '*' -fsS -m 6 http://172.20.8.20:8080/peer) || {
+    echo '  WAIT    Check the upstream, Bench and DevPC, then retry lab.'; exit 1; }
+[ "$seen" = 172.20.8.15 ] || { echo "  STOP    DevPC saw $seen. Expected the router WAN."; exit 1; }
+echo "  04   DevPC saw $seen    /    router WAN"
+witness socks; a=$?
+witness http; b=$?
+case "$a:$b" in
+  1:1) result='Services off. Both proxy ports refused the connection.' ;;
+  0:0) result='SOCKS5 greeting OK and HTTP proxy TCP open. Check circuit status separately.' ;;
+  *) echo "  CHECK   Proxy listeners in transition or unavailable ($a, $b)."; exit 1 ;;
+esac
+safe || { echo '  STOP    Recovery active. Discard these measurements.'; exit 1; }
+echo "  05   $result"
+if [ -f /tmp/extended ]; then
+    distant=$(curl --noproxy '*' -fsS -m 5 http://10.30.0.10:8080/peer) || {
+        safe || { echo "  STOP    Test window ended."; exit 1; }
+        echo "  STOP    DevPC is reachable but Origin is not. Check both static routes."
+        exit 1
+    }
+    [ "$distant" = 172.20.8.15 ] || { echo "  STOP    Origin saw $distant"; exit 1; }
+    echo "  06   Origin saw $distant at the far end of the transit link."
+    near=$(ping -c 1 172.20.8.20 2>&1 | grep 'ttl=')
+    far=$(ping -c 1 10.30.0.10 2>&1 | grep 'ttl=')
+    echo "  07   $near"
+    echo "       $far"
+    case "$near/$far" in *ttl=63*/*ttl=61*) ;; *) echo "  CHECK   Expected TTL 63 and 61. Retry lab."; exit 1 ;; esac
+    safe || { echo "  STOP    Recovery active. Discard these measurements."; exit 1; }
+fi
+echo '  PASS    Offline path verified. No Internet or Tor circuit tested.'
+echo
