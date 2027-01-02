@@ -1,14 +1,69 @@
-"""Build the small Malta guests from the runtime in the published router kit."""
+"""Read the router images and reuse their runtime for the small Malta guests."""
 
 import gzip
 import hashlib
 import io
+import shutil
 import stat
+import subprocess
 import zipfile
 from pathlib import Path
 
 KIT_SHA256 = "c22cd4978c888988e38f928d9dbd1470525b9f19f23ae66ed5c33035b43ea42f"
 GUEST = Path(__file__).with_name("guest")
+
+
+def register(media, prefix, data, extension):
+    """Keep different local builds distinct in GNS3's shared image directory."""
+    digest = hashlib.sha256(data).hexdigest()[:16]
+    filename = f"{prefix}-{digest}.{extension}"
+    media[filename] = data
+    return filename
+
+
+def read_build(root, work, licenses):
+    """Use only the two make outputs and a new, independent settings disk."""
+    kernel = root / "build/vmlinux"
+    initrd = root / "build/router.cpio"
+    if not kernel.is_file() or not initrd.is_file():
+        raise SystemExit("Run make from the repository root before using --from-build.")
+    elf, ram = kernel.read_bytes(), initrd.read_bytes()
+    if elf[:6] != b"\x7fELF\x01\x01" or elf[18:20] != b"\x08\x00":
+        raise ValueError("Expected a little-endian MIPS ELF32 kernel in build/vmlinux")
+    required = {"init", "bin/busybox", "router/dhcp/udhcpc", "rehost/platform"}
+    if required.difference(name for name, _, _ in entries(ram)):
+        raise ValueError("Expected an Open WNDR initramfs in build/router.cpio")
+
+    # create-disk.sh works beside its own file. Never read or replace the
+    # checkout's local/state.ext4, even if a router is already running there.
+    factory = work / "factory"
+    factory.mkdir()
+    shutil.copyfile(root / "create-disk.sh", factory / "create-disk.sh")
+    subprocess.run(["sh", "create-disk.sh"], cwd=factory, check=True)
+    subprocess.run(
+        [
+            "qemu-img",
+            "convert",
+            "-f",
+            "raw",
+            "-O",
+            "qcow2",
+            "local/state.ext4",
+            "state.qcow2",
+        ],
+        cwd=factory,
+        check=True,
+    )
+    shutil.copytree(root / "LICENSES", licenses)
+
+    media = {}
+    disk = (factory / "state.qcow2").read_bytes()
+    names = {
+        "kernel_image": register(media, "wndr-local", elf, "elf"),
+        "initrd": register(media, "wndr-local", ram, "cpio.gz"),
+        "hda_disk_image": register(media, "wndr-local", disk, "qcow2"),
+    }
+    return names, media
 
 
 def read_kit(path, media, licenses):

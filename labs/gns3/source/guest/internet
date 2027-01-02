@@ -7,6 +7,7 @@ case "$1" in
     echo 'lab youtube  Ask YouTube for its home page over direct HTTPS'
     echo 'lab live     Compare direct and proxied HTTPS at check.torproject.org'
     echo 'lab status   Show the address, routes, DNS and UTC clock'
+    echo 'Open the Firefox node on LAN2 for the panel at http://192.168.1.1/ and video playback.'
     exit ;;
   status)
     cat /etc/resolv.conf
@@ -35,7 +36,7 @@ case "$1" in
     }
     echo "YouTube HTTP $code"
     case "$code" in
-      200) echo 'YouTube answered. Use a graphical browser to test playback.' ;;
+      200) echo 'YouTube answered. Open the Firefox node on LAN2 to try playback.' ;;
       30?) echo 'Redirect. A browser may need to handle consent or a region setting.' ;;
       *) echo 'The site responded. The requested page was not confirmed.'; exit 1 ;;
     esac ;;

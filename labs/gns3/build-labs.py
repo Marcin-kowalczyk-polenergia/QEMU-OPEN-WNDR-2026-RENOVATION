@@ -1,4 +1,4 @@
-"""Build a self-contained lab folder without starting GNS3 or connecting to a network."""
+"""Build four portable projects offline from a local router build or a release kit."""
 
 import argparse
 import hashlib
@@ -122,6 +122,8 @@ def render(lab, path):
 def build(kit, out):
     if out.exists():
         raise SystemExit("Choose a new output directory.")
+    if out.is_relative_to(HERE / "source"):
+        raise SystemExit("Choose an output directory outside the lab sources.")
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         work = Path(tmp)
@@ -129,7 +131,12 @@ def build(kit, out):
         stage.mkdir()
         programs.mkdir()
         template = json.loads((HERE / "source/layout.json").read_text())
-        media = images.read_kit(kit, template["images"], stage / "LICENSES")
+        if kit is None:
+            template["images"], media = images.read_build(
+                HERE.parents[1], work, stage / "LICENSES"
+            )
+        else:
+            media = images.read_kit(kit, template["images"], stage / "LICENSES")
         base = list(images.runtime(media[template["images"]["initrd"]]))
         compile_guests(programs)
         for name in topology.PROJECTS:
@@ -164,7 +171,13 @@ def build(kit, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kit", type=Path, help="OpenWNDR-2026-GNS3.zip from v1.0.0")
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument(
+        "--from-build", action="store_true", help="use this checkout's make outputs"
+    )
+    inputs.add_argument(
+        "kit", nargs="?", type=Path, help="OpenWNDR-2026-GNS3.zip from v1.0.0"
+    )
     parser.add_argument("output", type=Path, help="new output directory")
     args = parser.parse_args()
-    build(args.kit.resolve(), args.output.resolve())
+    build(args.kit.resolve() if args.kit else None, args.output.resolve())

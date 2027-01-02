@@ -1,43 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="430" viewBox="0 0 1020 430">
-<rect x="1" y="1" width="1018" height="428" rx="18" fill="#F8FAFC" stroke="#D6E3EB"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="552" viewBox="0 0 1020 552">
+<rect x="1" y="1" width="1018" height="550" rx="18" fill="#F8FAFC" stroke="#D6E3EB"/>
 <g font-family="DejaVu Sans,sans-serif" fill="#17364A">
  <rect x="24" y="20" width="52" height="52" fill="#A35414" rx="11"/>
  <text x="50" y="55" font-size="23" text-anchor="middle" fill="#FFF" font-weight="bold">03</text>
  <text x="94" y="38" font-weight="bold" font-size="13" fill="#8C4409">OPEN WNDR   /   INTERNET LAB</text>
- <text x="94" y="68" font-size="24" font-weight="bold">One router, two application paths</text>
+ <text x="94" y="68" font-size="24" font-weight="bold">Two clients, one Internet connection</text>
  <rect x="709" y="28" width="285" height="36" rx="18" fill="#FFEACC"/>
  <text x="852" y="51" fill="#84420B" font-size="12" font-weight="bold" text-anchor="middle">EXTERNAL NETWORK   /   TOR OFF AT BOOT</text>
  <path d="M25 92 H994" fill="none" stroke="#C9DDE5"/>
  <g font-size="13" font-weight="bold" text-anchor="middle" fill="#006D62">
-  <text x="215" y="122">DHCP CLIENT</text>
-  <text x="510" y="122">ROUTER   /   NAT</text>
-  <text x="805" y="122" fill="#94470D">UPSTREAM   /   NAT</text>
-  <text x="364" y="174">LAN1</text>
-  <text x="364" y="222">192.168.1.1</text>
-  <text x="657" y="174" fill="#94470D">WAN</text>
-  <text x="657" y="222" fill="#94470D">DHCP</text>
+  <text x="321" y="172">LAN1   /   DHCP</text>
+  <text x="321" y="321" fill="#6142A3">LAN2   /   DHCP</text>
+  <text x="510" y="162">ROUTER   /   NAT</text>
+  <text x="510" y="306">192.168.1.1</text>
+  <text x="813" y="162" fill="#94470D">UPSTREAM   /   NAT</text>
+  <text x="659" y="221" fill="#94470D">WAN</text>
+  <text x="659" y="272" fill="#94470D">DHCP</text>
  </g>
- <rect x="24" y="252" width="476" height="152" rx="13" fill="#15374B"/>
- <rect x="518" y="252" width="476" height="152" rx="13" fill="#15374B"/>
- <g font-size="13" fill="#8CE2D0" font-weight="bold">
-  <text x="47" y="282">01    /    TESTPC</text>
-  <text x="541" y="282">02    /    OPENWNDR</text>
+ <rect x="24" y="376" width="290" height="152" rx="13" fill="#15374B"/>
+ <rect x="330" y="376" width="328" height="152" rx="13" fill="#15374B"/>
+ <rect x="674" y="376" width="320" height="152" rx="13" fill="#15374B"/>
+ <g font-size="13" font-weight="bold">
+  <text x="45" y="406" fill="#8CE2D0">01   /   OPENWNDR</text>
+  <text x="351" y="406" fill="#8CE2D0">02   /   TESTPC</text>
+  <text x="695" y="406" fill="#D9C9FF">03   /   FIREFOX</text>
  </g>
- <g font-size="15" font-weight="bold" fill="#FFF">
-  <text x="47" y="314">lab</text>
-  <text x="47" y="346">lab youtube</text>
-  <text x="47" y="378">lab live</text>
-  <text x="541" y="314">nvram panel status</text>
-  <text x="541" y="346">nvram panel tor on</text>
-  <text x="541" y="378">nvram panel tor</text>
+ <g font-size="14" font-weight="bold" fill="#FFF">
+  <text x="45" y="438">nvram panel status</text>
+  <text x="45" y="470">nvram panel tor on</text>
+  <text x="45" y="502">nvram panel tor</text>
+  <text x="351" y="438">lab</text>
+  <text x="351" y="470">lab youtube</text>
+  <text x="351" y="502">lab live</text>
+  <text x="695" y="438">Web console (VNC)</text>
+  <text x="695" y="470">http://192.168.1.1/</text>
+  <text x="695" y="502">https://www.youtube.com/</text>
  </g>
- <g font-size="14" fill="#DBEAF3">
-  <text x="189" y="314">Check DHCP and router HTTP.</text>
-  <text x="189" y="346">Test the direct HTTPS path.</text>
-  <text x="189" y="378">Compare paths once Tor is ready.</text>
-  <text x="733" y="314">Check the WAN lease.</text>
-  <text x="733" y="346">Optional. Start Tor.</text>
-  <text x="733" y="378">Wait for 100% and a circuit.</text>
+ <g font-size="13" fill="#DBEAF3">
+  <text x="216" y="438">WAN lease</text>
+  <text x="216" y="470">Optional</text>
+  <text x="216" y="502">Circuit</text>
+  <text x="470" y="438">Check LAN and panel.</text>
+  <text x="470" y="470">Test direct HTTPS.</text>
+  <text x="470" y="502">Compare with Tor.</text>
  </g>
 </g>
 </svg>

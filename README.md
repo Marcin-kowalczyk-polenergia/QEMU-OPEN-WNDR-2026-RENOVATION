@@ -38,7 +38,7 @@ The Tor switch is still on the home page, right where I put it in 2014. For [lic
 
 ## Run the thesis in GNS3
 
-[Four GNS3 labs](labs/gns3/README.md) recreate the original two-cable test bench, explore a missing return route, try an optional Internet uplink and trace address translation through three Open WNDRs. Three labs run offline.
+[Four GNS3 labs](labs/gns3/README.md) recreate the original two-cable test bench, explore a missing return route, try an optional Internet uplink and trace address translation through three Open WNDRs. Three labs run offline. The Internet lab includes a Firefox node for opening the panel and trying video playback through the router. [Build the projects](labs/gns3/README.md#build) from this checkout or the v1.0.0 kit.
 
 ## Run the router
 

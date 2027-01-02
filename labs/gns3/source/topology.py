@@ -8,9 +8,16 @@ import zipfile
 from pathlib import Path
 
 from . import diagram
+from .images import register
 from .provision import settings
 
 PROJECTS = ("01-Figure-7", "02-Three-Routers", "03-Internet", "04-Three-OpenWNDRs")
+WEBTERM = "gns3/webterm:latest"
+DHCP = b"auto eth0\niface eth0 inet dhcp\n"
+
+
+def interfaces(node_id):
+    return f"project-files/docker/{node_id}/etc/network/interfaces"
 
 
 def background(lab):
@@ -42,7 +49,7 @@ def drawing(png, uid, width, height):
 
 def project(name, template, media, peers, png):
     lab = name[:2]
-    width, height = {"03": (1020, 430), "04": (1120, 500)}.get(
+    width, height = {"03": (1020, 552), "04": (1120, 500)}.get(
         lab, (diagram.WIDTH, diagram.HEIGHT)
     )
     namespace = uuid.uuid5(uuid.NAMESPACE_URL, f"urn:openwndr:gns3:{name}")
@@ -54,19 +61,14 @@ def project(name, template, media, peers, png):
     spec, boot = template["router"], template["images"]
     images = media.copy()
 
-    def register(prefix, data, extension):
-        digest = hashlib.sha256(data).hexdigest()[:16]
-        filename = f"{prefix}-{digest}.{extension}"
-        images[filename] = data
-        return filename
-
-    peer_init = register("wndr-peers", peers, "cpio.gz")
+    peer_init = register(images, "wndr-peers", peers, "cpio.gz")
     positions = diagram.geometry(lab == "02")
     if lab == "03":
         positions = {
-            "TestPC": (214, 194),
-            "OpenWNDR": (510, 194),
-            "Internet": (774, 194),
+            "TestPC": (146, 166),
+            "Firefox": (146, 318),
+            "OpenWNDR": (510, 242),
+            "Internet": (774, 242),
         }
     elif lab == "04":
         positions = {
@@ -95,7 +97,7 @@ def project(name, template, media, peers, png):
                     int(label[1]),
                 )
                 props["hda_disk_image"] = register(
-                    "wndr-" + label.lower(), disk, "qcow2"
+                    images, "wndr-" + label.lower(), disk, "qcow2"
                 )
         else:
             props.update(
@@ -198,6 +200,22 @@ def project(name, template, media, peers, png):
     elif lab == "03":
         add("TestPC", "test", 2, "computer")
         router("OpenWNDR")
+        x, y = positions["Firefox"]
+        nodes.append(
+            {
+                "name": "Firefox",
+                "node_id": uid("Firefox"),
+                "node_type": "docker",
+                "compute_id": "local",
+                "properties": {"image": WEBTERM, "adapters": 1},
+                "symbol": "firefox.svg",
+                "x": x - width // 2 - 34,
+                "y": y - height // 2 - 35,
+                "z": 1,
+                "console_type": "vnc",
+                "console_auto_start": False,
+            }
+        )
         x, y = positions["Internet"]
         nodes.append(
             {
@@ -214,6 +232,7 @@ def project(name, template, media, peers, png):
             }
         )
         connect("TestPC", 1, "OpenWNDR", 0, diagram.SEA)
+        connect("Firefox", 0, "OpenWNDR", 2, diagram.PLUM)
         connect("OpenWNDR", 1, "Internet", 0, diagram.AMBER)
     elif lab == "04":
         add("TestPC", "test", 2, "computer")
@@ -260,6 +279,10 @@ def project(name, template, media, peers, png):
 def write_project(path, doc, images):
     # Write the topology last so an importer cannot discover it before the media.
     files = {"images/QEMU/" + key: data for key, data in sorted(images.items())}
+    for node in doc["topology"]["nodes"]:
+        if node["node_type"] == "docker":
+            # GNS3 preserves this per-node file when assigning fresh IDs on import.
+            files[interfaces(node["node_id"])] = DHCP
     files["project.gns3"] = (json.dumps(doc, sort_keys=True, indent=2) + "\n").encode()
     with zipfile.ZipFile(path, "x") as archive:
         for name, value in files.items():
